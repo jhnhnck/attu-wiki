@@ -1,7 +1,8 @@
 ---
-include:
-    - path: ../tree-editor/docker-compose.yml
-      project_directory: ../tree-editor
+# tree-editor container disabled — holding up dev compose
+# include:
+#     - path: ../tree-editor/docker-compose.yml
+#       project_directory: ../tree-editor
 
 name: attu-dev
 networks:
