@@ -198,7 +198,7 @@ $wgDefaultUserOptions['visualeditor-newwikitext'] = 1;
 $wgVisualEditorEnableDiffPage = true;
 $wgVisualEditorEnableWikitext = true;
 $wgVisualEditorUseSingleEditTab = true;
-// wfLoadExtension('WikiEditor'); // disabled — holding things up
+wfLoadExtension('WikiEditor');
 // wfLoadExtension('AttuEditor'); // disabled until tree-editor build output is ready
 wfLoadExtension('ParserFunctions');
 $wgPFEnableStringFunctions = true;
