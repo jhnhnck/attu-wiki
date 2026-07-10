@@ -9,6 +9,7 @@ WORKDIR $APP_HOME/logs
 ARG MEDIAWIKI_MAJOR_VERSION='1.44'
 ARG MEDIAWIKI_BRANCH='REL1_44'
 ARG BUILD_TYPE
+ARG ATTU_ARTIFACT_BASE_URL=https://packages.xffxe4.lol
 
 # stray executables
 # required by EasyTimeline extension
@@ -76,7 +77,8 @@ RUN --mount=type=cache,sharing=locked,target=/var/lib/apt \
     apt-get update; \
     apt-get install -y --no-install-recommends \
         librsvg2-bin \
-        libvips-tools;
+        libvips-tools \
+        minisign;
 
 # Python packages
 # for SyntaxHighlight code highlighting
@@ -170,6 +172,8 @@ RUN set -eu; \
 # --- extensions ---
 WORKDIR $APP_HOME/mediawiki/extensions
 
+COPY --chown=www-data:www-data ./config/keys/attu-artifacts.pub $APP_HOME/config/keys/attu-artifacts.pub
+
 # https://www.mediawiki.org/wiki/Extension:TemplateStyles
 RUN set -eu; \
     cd TemplateStyles; \
@@ -201,16 +205,35 @@ RUN set -eu; \
     git clone --depth=1 https://github.com/StarCitizenTools/mediawiki-extensions-Thumbro.git Thumbro;
 
 # https://github.com/jhnhnck/mediawiki-extensions-Discord
-# TODO: Remove any objects or modules here too
+# dev: no-op, delivered at runtime via docker-compose.dev.yml's NovaDiscord bind mount
+# prod: fetched, minisign-verified, and extracted from the signed artifact server
 RUN set -eu; \
     if [ "${BUILD_TYPE:-}" != "dev" ]; then \
-        git clone --depth=1 --branch "$MEDIAWIKI_BRANCH" https://github.com/jhnhnck/mediawiki-extensions-NovaDiscord NovaDiscord; \
-        find .. -type d -name '.git' -exec rm -rf \{\} +; \
+        curl -fsSL -o /tmp/NovaDiscord.tar.gz "$ATTU_ARTIFACT_BASE_URL/NovaDiscord/NovaDiscord-latest.tar.gz"; \
+        curl -fsSL -o /tmp/NovaDiscord.tar.gz.minisig "$ATTU_ARTIFACT_BASE_URL/NovaDiscord/NovaDiscord-latest.tar.gz.minisig"; \
+        minisign -V -p $APP_HOME/config/keys/attu-artifacts.pub -m /tmp/NovaDiscord.tar.gz; \
+        mkdir -p NovaDiscord; \
+        tar --extract --gzip --file /tmp/NovaDiscord.tar.gz --directory NovaDiscord --strip-components=1; \
+        rm -f /tmp/NovaDiscord.tar.gz /tmp/NovaDiscord.tar.gz.minisig; \
     fi;
 
 # AttuEditor — wiki editor SPA packaged as a ResourceLoader extension
-# disabled until the tree-editor build output is ready; prerequisite: run `pnpm -F wiki-editor build:ext` from tree-editor before re-enabling
-# COPY --chown=www-data:www-data ./extensions/AttuEditor/ $APP_HOME/mediawiki/extensions/AttuEditor/
+# dev: pre-built by an external `pnpm -F wiki-editor build:ext` rsync step (tree-editor repo),
+#      copied out of the build context (a plain COPY can't be conditional, so this mounts the
+#      whole context instead - the subpath alone may not exist on a fresh dev checkout either,
+#      but the context root always does)
+# prod: fetched, minisign-verified, and extracted from the signed artifact server
+RUN --mount=type=bind,source=.,target=/build-context,ro set -eu; \
+    if [ "${BUILD_TYPE:-}" != "dev" ]; then \
+        curl -fsSL -o /tmp/AttuEditor.tar.gz "$ATTU_ARTIFACT_BASE_URL/AttuEditor/AttuEditor-latest.tar.gz"; \
+        curl -fsSL -o /tmp/AttuEditor.tar.gz.minisig "$ATTU_ARTIFACT_BASE_URL/AttuEditor/AttuEditor-latest.tar.gz.minisig"; \
+        minisign -V -p $APP_HOME/config/keys/attu-artifacts.pub -m /tmp/AttuEditor.tar.gz; \
+        mkdir -p AttuEditor; \
+        tar --extract --gzip --file /tmp/AttuEditor.tar.gz --directory AttuEditor --strip-components=1; \
+        rm -f /tmp/AttuEditor.tar.gz /tmp/AttuEditor.tar.gz.minisig; \
+    else \
+        cp -r /build-context/extensions/AttuEditor ./AttuEditor; \
+    fi;
 
 # mediawiki assets and config
 COPY --chown=www-data:www-data ./files/assets/ $APP_HOME/mediawiki/resources/assets
