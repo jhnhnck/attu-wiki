@@ -78,7 +78,8 @@ RUN --mount=type=cache,sharing=locked,target=/var/lib/apt \
     apt-get install -y --no-install-recommends \
         librsvg2-bin \
         libvips-tools \
-        minisign;
+        minisign \
+        zstd;
 
 # Python packages
 # for SyntaxHighlight code highlighting
@@ -209,12 +210,12 @@ RUN set -eu; \
 # prod: fetched, minisign-verified, and extracted from the signed artifact server
 RUN set -eu; \
     if [ "${BUILD_TYPE:-}" != "dev" ]; then \
-        curl -fsSL -o /tmp/NovaDiscord.tar.gz "$ATTU_ARTIFACT_BASE_URL/NovaDiscord/NovaDiscord-latest.tar.gz"; \
-        curl -fsSL -o /tmp/NovaDiscord.tar.gz.minisig "$ATTU_ARTIFACT_BASE_URL/NovaDiscord/NovaDiscord-latest.tar.gz.minisig"; \
-        minisign -V -p $APP_HOME/config/keys/attu-artifacts.pub -m /tmp/NovaDiscord.tar.gz; \
+        curl -fsSL -o /tmp/NovaDiscord.tar.zst "$ATTU_ARTIFACT_BASE_URL/NovaDiscord/NovaDiscord-latest.tar.zst"; \
+        curl -fsSL -o /tmp/NovaDiscord.tar.zst.minisig "$ATTU_ARTIFACT_BASE_URL/NovaDiscord/NovaDiscord-latest.tar.zst.minisig"; \
+        minisign -V -p $APP_HOME/config/keys/attu-artifacts.pub -m /tmp/NovaDiscord.tar.zst; \
         mkdir -p NovaDiscord; \
-        tar --extract --gzip --file /tmp/NovaDiscord.tar.gz --directory NovaDiscord --strip-components=1; \
-        rm -f /tmp/NovaDiscord.tar.gz /tmp/NovaDiscord.tar.gz.minisig; \
+        tar --extract --zstd --file /tmp/NovaDiscord.tar.zst --directory NovaDiscord --strip-components=1; \
+        rm -f /tmp/NovaDiscord.tar.zst /tmp/NovaDiscord.tar.zst.minisig; \
     fi;
 
 # AttuEditor — wiki editor SPA packaged as a ResourceLoader extension
@@ -225,12 +226,12 @@ RUN set -eu; \
 # prod: fetched, minisign-verified, and extracted from the signed artifact server
 RUN --mount=type=bind,source=.,target=/build-context,ro set -eu; \
     if [ "${BUILD_TYPE:-}" != "dev" ]; then \
-        curl -fsSL -o /tmp/AttuEditor.tar.gz "$ATTU_ARTIFACT_BASE_URL/AttuEditor/AttuEditor-latest.tar.gz"; \
-        curl -fsSL -o /tmp/AttuEditor.tar.gz.minisig "$ATTU_ARTIFACT_BASE_URL/AttuEditor/AttuEditor-latest.tar.gz.minisig"; \
-        minisign -V -p $APP_HOME/config/keys/attu-artifacts.pub -m /tmp/AttuEditor.tar.gz; \
+        curl -fsSL -o /tmp/AttuEditor.tar.zst "$ATTU_ARTIFACT_BASE_URL/AttuEditor/AttuEditor-latest.tar.zst"; \
+        curl -fsSL -o /tmp/AttuEditor.tar.zst.minisig "$ATTU_ARTIFACT_BASE_URL/AttuEditor/AttuEditor-latest.tar.zst.minisig"; \
+        minisign -V -p $APP_HOME/config/keys/attu-artifacts.pub -m /tmp/AttuEditor.tar.zst; \
         mkdir -p AttuEditor; \
-        tar --extract --gzip --file /tmp/AttuEditor.tar.gz --directory AttuEditor --strip-components=1; \
-        rm -f /tmp/AttuEditor.tar.gz /tmp/AttuEditor.tar.gz.minisig; \
+        tar --extract --zstd --file /tmp/AttuEditor.tar.zst --directory AttuEditor --strip-components=1; \
+        rm -f /tmp/AttuEditor.tar.zst /tmp/AttuEditor.tar.zst.minisig; \
     else \
         cp -r /build-context/extensions/AttuEditor ./AttuEditor; \
     fi;
