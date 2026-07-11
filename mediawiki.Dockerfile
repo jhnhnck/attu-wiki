@@ -10,6 +10,7 @@ ARG MEDIAWIKI_MAJOR_VERSION='1.44'
 ARG MEDIAWIKI_BRANCH='REL1_44'
 ARG BUILD_TYPE
 ARG ATTU_ARTIFACT_BASE_URL=https://packages.xffxe4.lol
+ARG ATTU_ARTIFACT_CHANNEL=stable
 
 # stray executables
 # required by EasyTimeline extension
@@ -210,8 +211,8 @@ RUN set -eu; \
 # prod: fetched, minisign-verified, and extracted from the signed artifact server
 RUN set -eu; \
     if [ "${BUILD_TYPE:-}" != "dev" ]; then \
-        curl -fsSL -o /tmp/NovaDiscord.tar.zst "$ATTU_ARTIFACT_BASE_URL/NovaDiscord/NovaDiscord-latest.tar.zst"; \
-        curl -fsSL -o /tmp/NovaDiscord.tar.zst.minisig "$ATTU_ARTIFACT_BASE_URL/NovaDiscord/NovaDiscord-latest.tar.zst.minisig"; \
+        curl -fsSL -o /tmp/NovaDiscord.tar.zst "$ATTU_ARTIFACT_BASE_URL/NovaDiscord/NovaDiscord-${ATTU_ARTIFACT_CHANNEL}.tar.zst"; \
+        curl -fsSL -o /tmp/NovaDiscord.tar.zst.minisig "$ATTU_ARTIFACT_BASE_URL/NovaDiscord/NovaDiscord-${ATTU_ARTIFACT_CHANNEL}.tar.zst.minisig"; \
         minisign -V -p $APP_HOME/config/keys/attu-artifacts.pub -m /tmp/NovaDiscord.tar.zst; \
         mkdir -p NovaDiscord; \
         tar --extract --zstd --file /tmp/NovaDiscord.tar.zst --directory NovaDiscord --strip-components=1; \
@@ -226,8 +227,8 @@ RUN set -eu; \
 # prod: fetched, minisign-verified, and extracted from the signed artifact server
 RUN --mount=type=bind,source=.,target=/build-context,ro set -eu; \
     if [ "${BUILD_TYPE:-}" != "dev" ]; then \
-        curl -fsSL -o /tmp/AttuEditor.tar.zst "$ATTU_ARTIFACT_BASE_URL/AttuEditor/AttuEditor-latest.tar.zst"; \
-        curl -fsSL -o /tmp/AttuEditor.tar.zst.minisig "$ATTU_ARTIFACT_BASE_URL/AttuEditor/AttuEditor-latest.tar.zst.minisig"; \
+        curl -fsSL -o /tmp/AttuEditor.tar.zst "$ATTU_ARTIFACT_BASE_URL/AttuEditor/AttuEditor-${ATTU_ARTIFACT_CHANNEL}.tar.zst"; \
+        curl -fsSL -o /tmp/AttuEditor.tar.zst.minisig "$ATTU_ARTIFACT_BASE_URL/AttuEditor/AttuEditor-${ATTU_ARTIFACT_CHANNEL}.tar.zst.minisig"; \
         minisign -V -p $APP_HOME/config/keys/attu-artifacts.pub -m /tmp/AttuEditor.tar.zst; \
         mkdir -p AttuEditor; \
         tar --extract --zstd --file /tmp/AttuEditor.tar.zst --directory AttuEditor --strip-components=1; \
