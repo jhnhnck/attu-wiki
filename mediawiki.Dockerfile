@@ -209,32 +209,35 @@ RUN set -eu; \
     git clone --depth=1 https://github.com/StarCitizenTools/mediawiki-extensions-Thumbro.git Thumbro;
 
 # https://github.com/jhnhnck/mediawiki-extensions-Discord
-# dev: no-op, delivered at runtime via docker-compose.dev.yml's NovaDiscord bind mount
-# prod: fetched, minisign-verified, and extracted from the signed artifact server
+# always fetched, minisign-verified, and extracted from the signed artifact
+# server - no local/bind-mounted delivery path, dev included. channel is
+# "latest" for BUILD_TYPE=dev, "stable" otherwise - BUILD_TYPE itself keeps
+# its other meaning elsewhere in this file (dev tooling, composer --no-dev,
+# display_errors, Caddyfile.trees), this is just how it maps to a channel
+# for the two extensions specifically.
 RUN set -eu; \
-    if [ "${BUILD_TYPE:-}" != "dev" ]; then \
-        curl -fsSL -o /tmp/NovaDiscord.tar.zst "$ATTU_ARTIFACT_BASE_URL/NovaDiscord/NovaDiscord-${BUILD_TYPE}.tar.zst"; \
-        curl -fsSL -o /tmp/NovaDiscord.tar.zst.minisig "$ATTU_ARTIFACT_BASE_URL/NovaDiscord/NovaDiscord-${BUILD_TYPE}.tar.zst.minisig"; \
-        minisign -V -p $APP_HOME/config/keys/attu-artifacts.pub -m /tmp/NovaDiscord.tar.zst; \
-        mkdir -p NovaDiscord; \
-        tar --extract --zstd --file /tmp/NovaDiscord.tar.zst --directory NovaDiscord --strip-components=1; \
-        rm -f /tmp/NovaDiscord.tar.zst /tmp/NovaDiscord.tar.zst.minisig; \
-    fi;
+    if [ "${BUILD_TYPE:-}" = "dev" ]; then channel=latest; else channel="${BUILD_TYPE:-stable}"; fi; \
+    curl -fsSL -o /tmp/NovaDiscord.tar.zst "$ATTU_ARTIFACT_BASE_URL/NovaDiscord/NovaDiscord-${channel}.tar.zst"; \
+    curl -fsSL -o /tmp/NovaDiscord.tar.zst.minisig "$ATTU_ARTIFACT_BASE_URL/NovaDiscord/NovaDiscord-${channel}.tar.zst.minisig"; \
+    minisign -V -p $APP_HOME/config/keys/attu-artifacts.pub -m /tmp/NovaDiscord.tar.zst; \
+    mkdir -p NovaDiscord; \
+    tar --extract --zstd --file /tmp/NovaDiscord.tar.zst --directory NovaDiscord --strip-components=1; \
+    rm -f /tmp/NovaDiscord.tar.zst /tmp/NovaDiscord.tar.zst.minisig;
 
 # AttuEditor — wiki editor SPA packaged as a ResourceLoader extension
-# dev: no-op, delivered at runtime via docker-compose.dev.yml's AttuEditor bind mount
-#      (mirrors NovaDiscord above - built locally in tree-editor via `pnpm -F
-#      wiki-editor build`, writing straight into extension/resources/)
-# prod: fetched, minisign-verified, and extracted from the signed artifact server
+# always fetched, minisign-verified, and extracted from the signed artifact
+# server - same channel mapping as NovaDiscord above. dev-mode bring-up
+# needs a `--channel latest` publish from tree-editor (`cd extension && zsh
+# ../scripts/publish-package.zsh --channel latest`), not a local build step
+# reaching the container by any other means.
 RUN set -eu; \
-    if [ "${BUILD_TYPE:-}" != "dev" ]; then \
-        curl -fsSL -o /tmp/AttuEditor.tar.zst "$ATTU_ARTIFACT_BASE_URL/AttuEditor/AttuEditor-${BUILD_TYPE}.tar.zst"; \
-        curl -fsSL -o /tmp/AttuEditor.tar.zst.minisig "$ATTU_ARTIFACT_BASE_URL/AttuEditor/AttuEditor-${BUILD_TYPE}.tar.zst.minisig"; \
-        minisign -V -p $APP_HOME/config/keys/attu-artifacts.pub -m /tmp/AttuEditor.tar.zst; \
-        mkdir -p AttuEditor; \
-        tar --extract --zstd --file /tmp/AttuEditor.tar.zst --directory AttuEditor --strip-components=1; \
-        rm -f /tmp/AttuEditor.tar.zst /tmp/AttuEditor.tar.zst.minisig; \
-    fi;
+    if [ "${BUILD_TYPE:-}" = "dev" ]; then channel=latest; else channel="${BUILD_TYPE:-stable}"; fi; \
+    curl -fsSL -o /tmp/AttuEditor.tar.zst "$ATTU_ARTIFACT_BASE_URL/AttuEditor/AttuEditor-${channel}.tar.zst"; \
+    curl -fsSL -o /tmp/AttuEditor.tar.zst.minisig "$ATTU_ARTIFACT_BASE_URL/AttuEditor/AttuEditor-${channel}.tar.zst.minisig"; \
+    minisign -V -p $APP_HOME/config/keys/attu-artifacts.pub -m /tmp/AttuEditor.tar.zst; \
+    mkdir -p AttuEditor; \
+    tar --extract --zstd --file /tmp/AttuEditor.tar.zst --directory AttuEditor --strip-components=1; \
+    rm -f /tmp/AttuEditor.tar.zst /tmp/AttuEditor.tar.zst.minisig;
 
 # mediawiki assets and config
 COPY --chown=www-data:www-data ./files/assets/ $APP_HOME/mediawiki/resources/assets
