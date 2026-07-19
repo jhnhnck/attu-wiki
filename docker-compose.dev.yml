@@ -59,6 +59,7 @@ services:
         restart: 'no'
         volumes:
             - ../nova-discord:/app/mediawiki/extensions/NovaDiscord:ro
+            - ../tree-editor/extension:/app/mediawiki/extensions/AttuEditor:ro
             - ./files/listed_ip_30_all.txt:/app/mediawiki/resources/listed_ip_30_all.txt
             - attu-dev-images:/app/mediawiki/images
             - ./sitemap:/app/mediawiki/sitemap

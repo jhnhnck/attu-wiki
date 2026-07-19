@@ -8,9 +8,11 @@ WORKDIR $APP_HOME/logs
 
 ARG MEDIAWIKI_MAJOR_VERSION='1.44'
 ARG MEDIAWIKI_BRANCH='REL1_44'
-ARG BUILD_TYPE
+# BUILD_TYPE triples as: "dev" (local/bind-mounted extensions, see below),
+# or the artifact channel to fetch for anything else ("stable"/"latest") -
+# no separate channel knob, one field decides both.
+ARG BUILD_TYPE=stable
 ARG ATTU_ARTIFACT_BASE_URL=https://packages.xffxe4.lol
-ARG ATTU_ARTIFACT_CHANNEL=stable
 
 # stray executables
 # required by EasyTimeline extension
@@ -211,8 +213,8 @@ RUN set -eu; \
 # prod: fetched, minisign-verified, and extracted from the signed artifact server
 RUN set -eu; \
     if [ "${BUILD_TYPE:-}" != "dev" ]; then \
-        curl -fsSL -o /tmp/NovaDiscord.tar.zst "$ATTU_ARTIFACT_BASE_URL/NovaDiscord/NovaDiscord-${ATTU_ARTIFACT_CHANNEL}.tar.zst"; \
-        curl -fsSL -o /tmp/NovaDiscord.tar.zst.minisig "$ATTU_ARTIFACT_BASE_URL/NovaDiscord/NovaDiscord-${ATTU_ARTIFACT_CHANNEL}.tar.zst.minisig"; \
+        curl -fsSL -o /tmp/NovaDiscord.tar.zst "$ATTU_ARTIFACT_BASE_URL/NovaDiscord/NovaDiscord-${BUILD_TYPE}.tar.zst"; \
+        curl -fsSL -o /tmp/NovaDiscord.tar.zst.minisig "$ATTU_ARTIFACT_BASE_URL/NovaDiscord/NovaDiscord-${BUILD_TYPE}.tar.zst.minisig"; \
         minisign -V -p $APP_HOME/config/keys/attu-artifacts.pub -m /tmp/NovaDiscord.tar.zst; \
         mkdir -p NovaDiscord; \
         tar --extract --zstd --file /tmp/NovaDiscord.tar.zst --directory NovaDiscord --strip-components=1; \
@@ -220,21 +222,18 @@ RUN set -eu; \
     fi;
 
 # AttuEditor — wiki editor SPA packaged as a ResourceLoader extension
-# dev: pre-built by an external `pnpm -F wiki-editor build:ext` rsync step (tree-editor repo),
-#      copied out of the build context (a plain COPY can't be conditional, so this mounts the
-#      whole context instead - the subpath alone may not exist on a fresh dev checkout either,
-#      but the context root always does)
+# dev: no-op, delivered at runtime via docker-compose.dev.yml's AttuEditor bind mount
+#      (mirrors NovaDiscord above - built locally in tree-editor via `pnpm -F
+#      wiki-editor build`, writing straight into extension/resources/)
 # prod: fetched, minisign-verified, and extracted from the signed artifact server
-RUN --mount=type=bind,source=.,target=/build-context,ro set -eu; \
+RUN set -eu; \
     if [ "${BUILD_TYPE:-}" != "dev" ]; then \
-        curl -fsSL -o /tmp/AttuEditor.tar.zst "$ATTU_ARTIFACT_BASE_URL/AttuEditor/AttuEditor-${ATTU_ARTIFACT_CHANNEL}.tar.zst"; \
-        curl -fsSL -o /tmp/AttuEditor.tar.zst.minisig "$ATTU_ARTIFACT_BASE_URL/AttuEditor/AttuEditor-${ATTU_ARTIFACT_CHANNEL}.tar.zst.minisig"; \
+        curl -fsSL -o /tmp/AttuEditor.tar.zst "$ATTU_ARTIFACT_BASE_URL/AttuEditor/AttuEditor-${BUILD_TYPE}.tar.zst"; \
+        curl -fsSL -o /tmp/AttuEditor.tar.zst.minisig "$ATTU_ARTIFACT_BASE_URL/AttuEditor/AttuEditor-${BUILD_TYPE}.tar.zst.minisig"; \
         minisign -V -p $APP_HOME/config/keys/attu-artifacts.pub -m /tmp/AttuEditor.tar.zst; \
         mkdir -p AttuEditor; \
         tar --extract --zstd --file /tmp/AttuEditor.tar.zst --directory AttuEditor --strip-components=1; \
         rm -f /tmp/AttuEditor.tar.zst /tmp/AttuEditor.tar.zst.minisig; \
-    else \
-        cp -r /build-context/extensions/AttuEditor ./AttuEditor; \
     fi;
 
 # mediawiki assets and config
