@@ -20,6 +20,7 @@ COPY ./files/ploticus /usr/bin/ploticus
 
 # container packages
 RUN --mount=type=cache,sharing=locked,target=/var/lib/apt \
+    --mount=type=cache,sharing=locked,target=/var/cache/apt \
     set -eu; \
     apt-get update; \
     apt-get install -y --no-install-recommends \
@@ -34,6 +35,7 @@ SHELL [ "/usr/bin/zsh", "-euc" ]
 
 # dev container extras
 RUN --mount=type=cache,sharing=locked,target=/var/lib/apt \
+    --mount=type=cache,sharing=locked,target=/var/cache/apt \
     if [ "${BUILD_TYPE:-}" = "dev" ]; then \
         apt-get update; \
         apt-get install -y --no-install-recommends \
@@ -77,6 +79,7 @@ RUN set -eu; \
 
 # mediawiki apt dependencies
 RUN --mount=type=cache,sharing=locked,target=/var/lib/apt \
+    --mount=type=cache,sharing=locked,target=/var/cache/apt \
     apt-get update; \
     apt-get install -y --no-install-recommends \
         librsvg2-bin \
@@ -96,6 +99,7 @@ ENV PATH="/opt/pygments/bin:$PATH"
 # PHP extensions
 COPY --from=mlocati/php-extension-installer /usr/bin/install-php-extensions /usr/local/bin/
 RUN --mount=type=cache,sharing=locked,target=/var/lib/apt \
+    --mount=type=cache,sharing=locked,target=/var/cache/apt \
     install-php-extensions \
         @composer \
         apcu \
@@ -277,6 +281,7 @@ ENV XDG_CONFIG_HOME=$USER_HOME/.config \
     XDG_DATA_HOME=$USER_HOME/.local/share
 
 RUN --mount=type=cache,sharing=locked,target=/var/lib/apt \
+    --mount=type=cache,sharing=locked,target=/var/cache/apt \
     sudo apt-get update; \
     sudo apt-get install -y --no-install-recommends \
         bzip2 \
