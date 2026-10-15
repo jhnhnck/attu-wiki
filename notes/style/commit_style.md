@@ -32,7 +32,7 @@ feat(hatch): no more screaming snakes                          ← negative fram
 
 ## when to commit
 
-do not create commits unless explicitly asked to. finish the work first; ask if the scope is unclear.
+commit completed task changes at logical boundaries without asking for approval of staging, grouping, messages, or commits. honor explicit requests to only review, only stage, or leave changes uncommitted.
 
 the working tree will often have changes from multiple tasks in progress at once. that is fine; deployment only happens from a clean tree, so intermediate states do not matter. the job is to pick out the hunks that belong together and commit them as one complete unit.
 
@@ -51,7 +51,7 @@ after a large feature commit, small `fix` or `patch` commits for issues that sur
 
 ## see also
 
-- [../agents.md](../agents.md) - rule 3: do not create commits without being explicitly asked
+- [../../AGENTS.md](../../AGENTS.md) - execution policy and commit scope
 - [../.meta.md](../.meta.md) - notes-system conventions
 
 ---

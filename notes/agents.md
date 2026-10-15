@@ -1,4 +1,4 @@
-root agent guide for the Attu Project wiki repo: rules, architecture, conventions, and pointers to the rest of `notes/`.
+project reference guide for the Attu Project wiki repo: rules, architecture, conventions, and pointers to the rest of `notes/`. Codex starts at [AGENTS.md](../AGENTS.md) for project overrides and shared skill configuration.
 
 ## overview
 
@@ -8,7 +8,7 @@ self-hosted MediaWiki 1.44 wiki for the [Attu Project](https://attuproject.org),
 
 1. do not edit the rules
 1. do not push or deploy without asking first
-1. do not create commits without being explicitly asked to
+1. commit completed task changes at logical boundaries without asking for approval; preserve unrelated edits
 1. do not perform any interactions with Discord without asking
 1. do not commit secrets; `.env` is gitignored and holds all credentials
 1. do not edit files inside `repos/` directly; they hold patched upstream sources applied at build time
