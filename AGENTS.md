@@ -31,17 +31,17 @@ Reuse global skills; do not recreate project copies or expect a local skill with
 
 | skill | project configuration |
 |---|---|
-| `attu-wiki` | read through `uv run scripts/misc/wiki.py <subcommand> [args]`; inspect `--help` for supported operations |
+| `attu-wiki` | read through `wiki <subcommand> [args]`; inspect `--help` for supported operations |
 | `current-year` | explicitly run `uv run scripts/misc/current_year.py`; successful output is the integer year in PC; do not assume skill loading executes it |
 | `wikitext` | syntax reference for `wiki/Template/*.txt` and requested wiki drafts; use its bundled `reference.md` for extended syntax; Lua modules live in `wiki/Module/` |
 | planning skills | use the plan paths and execution policy below |
 
-Run Python helpers from the repository root through `uv run`. The project targets Python 3.13 and declares dependencies in `pyproject.toml` and `uv.lock`.
+The `wiki` command is installed on the host PATH from the sibling `../wiki-script` project and uses its own virtual environment. It is not bundled in this repository or its containers. Run repository Python helpers from the repository root through `uv run`. The project targets Python 3.13 and declares dependencies in `pyproject.toml` and `uv.lock`.
 
 - production API: `https://attuproject.org/api.php`; development API: `https://dev.attuproject.org/api.php`; `/w/api.php` is not the endpoint
 - wiki reads default to production; put `--wiki dev` before the subcommand for development
 - use the helper's identifying User-Agent; anonymous reads require no login
-- `attu-wiki` stays read-only; for a requested development wiki edit, use `uv run scripts/misc/wiki.py --wiki dev edit ...` and inspect its help first; authentication is automatic and may access the local Compose stack
+- `attu-wiki` stays read-only; for a requested development wiki edit, use `wiki --wiki dev edit ...` and inspect its help first; authentication is automatic and may access the local Compose stack
 - the helper permits edits only on development; this is not permission to edit production
 - Meta is namespace 1, with `Talk` retained as an alias; label its content as author commentary
 - use the configured epoch helper for ages and current-year claims; update its snapshot only from an authoritative announcement supplied by the user

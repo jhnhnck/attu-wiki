@@ -134,7 +134,7 @@ Reference material for other islands (not yet ingested): [notes/island-profiles/
 - [base11.py](scripts/base11.py): base-11 numeral conversion utilities.
 - [hoc_dist.py](scripts/hoc_dist.py): House of Commons seat distribution helper, with cantonal populations in [pops.csv](scripts/pops.csv).
 - [timeliner.py](scripts/timeliner.py): timeline helper.
-- [wiki.py](scripts/wiki.py): MediaWiki API helper for querying attuproject.org.
+- `wiki`: MediaWiki API helper for querying attuproject.org; installed on PATH from the sibling `../wiki-script` project.
 
 ## Wiki index
 

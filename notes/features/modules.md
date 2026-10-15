@@ -1,6 +1,6 @@
 # Wiki modules
 
-Lua modules and templates tracked in this repo under `wiki/`. The files here are the canonical version; they are automatically synced to the wiki on every `job-update` run (via `scripts/chores/load_modules.zsh`). Use `wiki.py edit` for one-off manual pushes during development.
+Lua modules and templates tracked in this repo under `wiki/`. The files here are the canonical version; they are automatically synced to the wiki on every `job-update` run (via `scripts/chores/load_modules.zsh`). Use `wiki --wiki dev edit` for one-off manual pushes during development.
 
 ## Directory layout
 
@@ -20,7 +20,7 @@ Normal flow: edit the file in `wiki/`, rebuild the image, run `docker compose ru
 For immediate one-off pushes to dev during development:
 
 ```bash
-uv run scripts/misc/wiki.py --wiki dev edit "Module:AttuCalendar" \
+wiki --wiki dev edit "Module:AttuCalendar" \
   --file wiki/Module/AttuCalendar.lua -s "<summary>" --bot
 ```
 
@@ -104,7 +104,7 @@ Example (IgRS Speakers):
 
 ### Data subpage format
 
-**Reference copy:** [notes/wiki-pages/List_of_IgRS_Speakers_by_time_as_Speaker.Timeline.txt](../wiki-pages/List_of_IgRS_Speakers_by_time_as_Speaker.Timeline.txt) — push manually via `wiki.py edit`.
+**Reference copy:** [notes/wiki-pages/List_of_IgRS_Speakers_by_time_as_Speaker.Timeline.txt](../wiki-pages/List_of_IgRS_Speakers_by_time_as_Speaker.Timeline.txt) — push manually via `wiki --wiki dev edit`.
 
 One `{{TimelineBar|...}}` line per speaker term, in display order (top-to-bottom in the rendered chart):
 
