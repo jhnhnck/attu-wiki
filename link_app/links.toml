@@ -1,0 +1,14 @@
+nova-discord = "https://github.com/jhnhnck/Mediawiki-extensions-NovaDiscord"
+attu-wiki = "https://github.com/jhnhnck/attu-wiki"
+attu-bot = "https://github.com/jhnhnck/attu-bot"
+land-area = "https://attuproject.org/wiki/List_of_islands_by_land_area"
+invite = "https://discord.gg/6RHfGkwUNT"
+guide = "https://attuproject.org/wiki/Attu_Project:Guide"
+attumbo = "https://attuproject.tumblr.com/"
+status = "https://status.attuproject.org"
+
+# full destinations needed from the truncated source listing
+# pages-by-island
+# pages-by-overlord
+# archive
+# land-area-irl
