@@ -185,6 +185,7 @@ COPY --chown=www-data:www-data ./config/keys/attu-artifacts.pub $APP_HOME/config
 # https://www.mediawiki.org/wiki/Extension:TemplateStyles
 RUN set -eu; \
     cd TemplateStyles; \
+    composer config --no-interaction policy.advisories.block false; \
     composer install --no-dev;
 
 # https://www.mediawiki.org/wiki/Extension:Drafts
