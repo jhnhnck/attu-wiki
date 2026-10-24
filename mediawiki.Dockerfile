@@ -219,7 +219,7 @@ RUN set -eu; \
 # "latest" for BUILD_TYPE=dev, "stable" otherwise - BUILD_TYPE itself keeps
 # its other meaning elsewhere in this file (dev tooling, composer --no-dev,
 # display_errors, Caddyfile.trees), this is just how it maps to a channel
-# for the two extensions specifically.
+# for NovaDiscord specifically.
 RUN set -eu; \
     if [ "${BUILD_TYPE:-}" = "dev" ]; then channel=latest; else channel="${BUILD_TYPE:-stable}"; fi; \
     curl -fsSL -o /tmp/NovaDiscord.tar.zst "$ATTU_ARTIFACT_BASE_URL/NovaDiscord/NovaDiscord-${channel}.tar.zst"; \
@@ -229,20 +229,15 @@ RUN set -eu; \
     tar --extract --zstd --file /tmp/NovaDiscord.tar.zst --directory NovaDiscord --strip-components=1; \
     rm -f /tmp/NovaDiscord.tar.zst /tmp/NovaDiscord.tar.zst.minisig;
 
-# AttuEditor — wiki editor SPA packaged as a ResourceLoader extension
-# always fetched, minisign-verified, and extracted from the signed artifact
-# server - same channel mapping as NovaDiscord above. dev-mode bring-up
-# needs a `--channel latest` publish from tree-editor (`cd extension && zsh
-# ../scripts/publish-package.zsh --channel latest`), not a local build step
-# reaching the container by any other means.
-RUN set -eu; \
-    if [ "${BUILD_TYPE:-}" = "dev" ]; then channel=latest; else channel="${BUILD_TYPE:-stable}"; fi; \
-    curl -fsSL -o /tmp/AttuEditor.tar.zst "$ATTU_ARTIFACT_BASE_URL/AttuEditor/AttuEditor-${channel}.tar.zst"; \
-    curl -fsSL -o /tmp/AttuEditor.tar.zst.minisig "$ATTU_ARTIFACT_BASE_URL/AttuEditor/AttuEditor-${channel}.tar.zst.minisig"; \
-    minisign -V -p $APP_HOME/config/keys/attu-artifacts.pub -m /tmp/AttuEditor.tar.zst; \
-    mkdir -p AttuEditor; \
-    tar --extract --zstd --file /tmp/AttuEditor.tar.zst --directory AttuEditor --strip-components=1; \
-    rm -f /tmp/AttuEditor.tar.zst /tmp/AttuEditor.tar.zst.minisig;
+# AttuEditor disabled until its build output is ready
+# RUN set -eu; \
+#     if [ "${BUILD_TYPE:-}" = "dev" ]; then channel=latest; else channel="${BUILD_TYPE:-stable}"; fi; \
+#     curl -fsSL -o /tmp/AttuEditor.tar.zst "$ATTU_ARTIFACT_BASE_URL/AttuEditor/AttuEditor-${channel}.tar.zst"; \
+#     curl -fsSL -o /tmp/AttuEditor.tar.zst.minisig "$ATTU_ARTIFACT_BASE_URL/AttuEditor/AttuEditor-${channel}.tar.zst.minisig"; \
+#     minisign -V -p $APP_HOME/config/keys/attu-artifacts.pub -m /tmp/AttuEditor.tar.zst; \
+#     mkdir -p AttuEditor; \
+#     tar --extract --zstd --file /tmp/AttuEditor.tar.zst --directory AttuEditor --strip-components=1; \
+#     rm -f /tmp/AttuEditor.tar.zst /tmp/AttuEditor.tar.zst.minisig;
 
 # mediawiki assets and config
 COPY --chown=www-data:www-data ./files/assets/ $APP_HOME/mediawiki/resources/assets
