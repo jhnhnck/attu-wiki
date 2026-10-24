@@ -7,8 +7,7 @@ guide = "https://attuproject.org/wiki/Attu_Project:Guide"
 attumbo = "https://attuproject.tumblr.com/"
 status = "https://status.attuproject.org"
 
-# full destinations needed from the truncated source listing
-# pages-by-island
-# pages-by-overlord
-# archive
-# land-area-irl
+pages-by-island = "https://attuproject.org/wiki/Category:Islands_of_the_Attu_Archipelago"
+pages-by-overlord = "https://attuproject.org/wiki/Category:Pages_by_overlord"
+archive = "https://drive.google.com/drive/folders/1DEWSNyImnLD9LsgQr1NJCVREtaej6FdK"
+land-area-irl = "https://en.wikipedia.org/wiki/List_of_countries_and_dependencies_by_area"

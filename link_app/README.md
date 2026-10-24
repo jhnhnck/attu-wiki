@@ -8,7 +8,7 @@ link = "example.org"
 
 `GET /link` and `HEAD /link` return 302 with `Location: https://example.org`. absolute HTTP(S) destinations retain their scheme. other paths and methods return 404; API documentation routes are disabled. incoming query parameters are not forwarded.
 
-the mapping loads at startup from `links.toml` next to `main.py`, or the absolute path in `ATTU_LINKS_CONFIG`. restart the app after editing it. eight supplied destinations are seeded; four truncated destinations still need their full URLs.
+the mapping loads at startup from `links.toml` next to `main.py`, or the absolute path in `ATTU_LINKS_CONFIG`. restart the app after editing it. all 12 supplied destinations are seeded.
 
 ## configuration rules
 
