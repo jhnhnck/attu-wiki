@@ -19,8 +19,8 @@ case "${1:-}" in
     cd "$APP_HOME/mediawiki"
     php maintenance/run.php update --quick
     zsh "$USER_HOME/chores/load_modules.zsh"
-    sudo chown --changes doom:doom "$APP_HOME/mediawiki/images"
-    sudo chown --changes doom:doom "$APP_HOME/mediawiki/sitemap"
+    sudo chown --changes www-data:www-data "$APP_HOME/mediawiki/images"
+    sudo chown --changes www-data:www-data "$APP_HOME/mediawiki/sitemap"
     exit 0
     ;;
 esac
