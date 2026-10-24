@@ -1,0 +1,8 @@
+links.attuproject.org:443 {
+    import mozilla-ssl-modern
+    import security-headers
+    import tls-attu-project
+    import logging
+
+    reverse_proxy 127.0.1.4:8080
+}

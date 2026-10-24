@@ -2,9 +2,9 @@ project reference guide for the Attu Project wiki repo: rules, architecture, con
 
 ## overview
 
-self-hosted MediaWiki 1.44 wiki for the [Attu Project](https://attuproject.org), running on Docker via FrankenPHP (Caddy + PHP 8.4). multi-container Compose stack: `mediawiki`, `database` (MariaDB 12), `redis`, `scheduler` (Supercronic), `job-update` init container. all containers log to journald.
+self-hosted MediaWiki 1.44 wiki for the [Attu Project](https://attuproject.org), running on Docker via FrankenPHP (Caddy + PHP 8.4). multi-container Compose stack: `mediawiki`, `database` (MariaDB 12), `redis`, `scheduler` (Supercronic), `job-update` init container, and independent `link_app` shortener. all containers log to journald.
 
-YOURLS is removed from Compose; the replacement shortener is pending. stored data stays intact, and production shutdown is operator-owned. host Caddy retains its upstream for reuse. migration dumps now contain only `attu_wiki` and use `attu-wiki-only-prod.sql.gz` to avoid reusing legacy multi-database dumps.
+the shortener runs from `link_app/` with read-only TOML configuration and no database/wiki dependency. host Caddy proxies to production `127.0.1.4:8080`; development publishes `127.0.1.5:8081`. see [shortener setup and host Caddy spec](../link_app/README.md). YOURLS is removed from Compose; stored data stays intact, and production shutdown is operator-owned. migration dumps now contain only `attu_wiki` and use `attu-wiki-only-prod.sql.gz` to avoid reusing legacy multi-database dumps.
 
 ## rules
 
@@ -30,6 +30,7 @@ YOURLS is removed from Compose; the replacement shortener is pending. stored dat
 | `redis` | object cache, session store, parser cache, and job queue backend |
 | `scheduler` | Supercronic cron runner; dispatches all background tasks via `entry.zsh` |
 | `job-update` | init container; runs `update --quick` DB migrations before `mediawiki` and `scheduler` start |
+| `link_app/` | independent FastAPI shortener, uv workspace member, image, TOML mapping, and host Caddy spec |
 | `config/` | Caddyfile, LocalSettings.php, wiki.crontab, robots.txt |
 | `scripts/` | operational scripts: task dispatcher, backups, chores, error monitor |
 | `devel/` | reference checkouts and bind-mounts: `Citizen`, `Drafts`, `MediaWiki`, `NovaDiscord` (bind-mounted into dev), `FamilyTreeEditor` |
@@ -44,8 +45,8 @@ YOURLS is removed from Compose; the replacement shortener is pending. stored dat
 | `config/LocalSettings.php` | MediaWiki config; reads secrets from `$_ENV`; `$attuDevMode` gates dev-only overrides |
 | `config/wiki.crontab` | Supercronic schedule; read at container runtime by the scheduler |
 | `config/Caddyfile` | Caddy/FrankenPHP rules; 100M upload limit, 300s max wait, JSON access logs |
-| `docker-compose.dev.yml` | dev stack; ephemeral DB and Redis, bind-mounted NovaDiscord, port 6008 |
-| `docker-compose.prod.yml` | prod stack; persistent volumes, backup mount, port 6010 |
+| `docker-compose.dev.yml` | dev stack; ephemeral DB and Redis, shortener on `127.0.1.5:8081`, wiki on `127.0.1.5:8080` |
+| `docker-compose.prod.yml` | prod stack; persistent volumes, backup mount, wiki on `127.0.1.3:8080`, shortener on `127.0.1.4:8080` |
 | `docker-compose.yml` | symlink to the active compose file; set via `ln -s docker-compose.${BUILD_TYPE}.yml` |
 
 `BUILD_TYPE` propagation: set in Docker Compose `environment:` (runtime) *and* `build.args` (build-time) so it reaches both `LocalSettings.php` and the Dockerfile stages.
@@ -94,7 +95,7 @@ ln -s docker-compose.dev.yml docker-compose.yml
 docker compose up -d --build
 ```
 
-wiki available at `https://dev.attuproject.org` (requires reverse proxy on host → port 6008).
+wiki available at `https://dev.attuproject.org` (requires reverse proxy on host → `127.0.1.5:8080`).
 
 dev DB is ephemeral; it reinitializes from `attu-wiki-backup.sql` every fresh start. Redis is also ephemeral in dev. NovaDiscord is bind-mounted from `./devel/NovaDiscord/` (read-only inside containers) for live editing.
 
@@ -159,6 +160,7 @@ attu-wiki-dev/
 ├── docker-compose.yml               ← symlink to active compose file
 ├── pyproject.toml                   ← ruff + basedpyright config
 ├── attu-wiki-backup.sql             ← gitignored; SQL dump for dev DB init
+├── link_app/                        ← standalone shortener, TOML config, and host Caddy spec
 ├── config/
 │   ├── Caddyfile                    ← FrankenPHP/Caddy web server rules
 │   ├── Caddyfile.trees              ← dev-only trees route snippet (imported via glob)

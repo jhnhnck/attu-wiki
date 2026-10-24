@@ -13,10 +13,11 @@ the wiki runs as a multi-container Docker Compose application:
 | **redis** | object cache, session store, parser cache, and job queue backend |
 | **scheduler** | cron runner (Supercronic) for background jobs, backups, and maintenance |
 | **job-update** | init container that runs DB migrations before the wiki starts |
+| **link_app** | TOML-configured shortener for `links.attuproject.org`; separate Python container |
 
 web jobs are fully decoupled from page loads (`$wgJobRunRate = 0`); the scheduler drains the Redis-backed job queue every 2 minutes. all containers log to journald.
 
-YOURLS is removed from the deployment configuration; the replacement shortener is pending. existing database data and backups remain untouched. removing the Compose service does not stop an existing container; production shutdown is operator-owned. host Caddy retains the shortener upstream for the replacement, so short links can remain unavailable in the meantime.
+the shortener reads [link_app/links.toml](link_app/links.toml) and runs independently of the wiki and database. [shortener setup and host Caddy spec](link_app/README.md) cover routing, startup, and recovery. YOURLS is removed from Compose; existing database data and backups remain untouched. an existing YOURLS container must release its listener before the replacement starts; production shutdown is operator-owned.
 
 host migrations now dump only `attu_wiki` to `attu-wiki-only-prod.sql.gz`. the distinct filename prevents reuse of earlier multi-database migration dumps, which remain untouched.
 
@@ -63,7 +64,8 @@ docker compose up -d --build
 
 | | dev | prod |
 |---|---|---|
-| wiki port | `127.0.0.1:6008` | `127.0.0.1:6010` |
+| wiki port | `127.0.1.5:8080` | `127.0.1.3:8080` |
+| shortener port | `127.0.1.5:8081` | `127.0.1.4:8080` |
 | server url | `dev.attuproject.org` | `attuproject.org` |
 | database | ephemeral (loaded from backup SQL) | persistent volume |
 | redis | ephemeral | periodic save, persistent volume |

@@ -32,7 +32,55 @@ uv run --package attu-links uvicorn main:create_app --factory --app-dir link_app
 docker compose -f docker-compose.dev.yml up -d --build --no-deps link_app
 ```
 
-the container runs as an unprivileged user and mounts `links.toml` read-only. it publishes HTTP on `127.0.1.5:8081` for a host Caddy upstream. the health check expects 404 from `HEAD /`, so it needs no public health endpoint or configured slug. production Compose wiring is pending.
+the container runs as an unprivileged user and mounts `links.toml` read-only. the health check expects 404 from `HEAD /`, so it needs no public health endpoint or configured slug. the app has no wiki, database, Redis, scheduler, or credential dependency.
+
+| environment | host listener | container listener |
+|---|---|---|
+| development | `127.0.1.5:8081` | `8000` |
+| production | `127.0.1.4:8080` | `8000` |
+
+## host Caddy spec
+
+use [Caddyfile.host](Caddyfile.host) as the contents of `/srv/services/caddy/Caddyfile.d/links.attuproject-org.caddyfile`. the main host Caddyfile already imports that path and defines the shared snippets.
+
+preserve the hostname, TLS/security snippets, and JSON access logging. proxy all paths and methods over plain HTTP to `127.0.1.4:8080` with no prefix stripping, URI rewrites, or response interception. replace the existing proxy block and its `upstream-unavailable`/`error-pages` imports with the single `reverse_proxy` line in the spec. this preserves app status and Location headers, including 404 for unknown paths/methods, without an error-page backend dependency. no extra public port or wiki Caddy change is needed.
+
+## operator startup and verification
+
+these commands are operator steps; repository implementation does not deploy the app or reload Caddy. run them after the desired commit is present in the production checkout and the host Caddy spec is installed. an old YOURLS container must be stopped/removed before its former `127.0.1.4:8080` listener can be reused; removing the service from Compose alone does not stop it. retain the existing database volume and backups.
+
+from `/srv/services/attu-wiki-prod`:
+
+```sh
+docker compose -f docker-compose.prod.yml up -d --build --no-deps --wait --wait-timeout 60 link_app
+docker compose -f docker-compose.prod.yml ps link_app
+curl --head --max-time 5 http://127.0.1.4:8080/guide
+curl --head --max-time 5 http://127.0.1.4:8080/not-a-configured-link
+```
+
+expect a healthy container, 302 with `Location: https://attuproject.org/wiki/Attu_Project:Guide` for `/guide`, and 404 without Location for the unknown path. `HEAD /` also returns 404 by design. the production migration override inherits this service unchanged; it must not restore YOURLS or change the shortener port.
+
+from `/srv/services/caddy`, validate the complete host configuration before reloading:
+
+```sh
+docker compose -f docker-compose.yml exec caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+docker compose -f docker-compose.yml exec caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
+curl --head --max-time 10 https://links.attuproject.org/guide
+curl --head --max-time 10 https://links.attuproject.org/not-a-configured-link
+```
+
+the public checks must retain the same 302 Location and 404 results. TLS is terminated by host Caddy; the app serves HTTP only. local tests with fixture certificates do not establish the deployed certificate, DNS/tunnel route, or public endpoint state.
+
+## config updates and recovery
+
+edit `link_app/links.toml` and restart only this service to load the new mapping:
+
+```sh
+docker compose -f docker-compose.prod.yml restart link_app
+docker compose -f docker-compose.prod.yml logs --tail 50 link_app
+```
+
+if startup validation fails, fix the mapping or restore its previous known-good contents, then restart `link_app`. if the image fails, restore a known-good shortener revision/image or stop `link_app` while repairing it. do not re-enable YOURLS. the main wiki services and stored database data do not need to change.
 
 ## checks
 
