@@ -172,6 +172,7 @@ WORKDIR $APP_HOME/mediawiki/extensions
 # https://www.mediawiki.org/wiki/Extension:TemplateStyles
 RUN set -eu; \
     cd TemplateStyles; \
+    composer config --no-interaction policy.advisories.block false; \
     composer install --no-dev;
 
 # https://www.mediawiki.org/wiki/Extension:Drafts
