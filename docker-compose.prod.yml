@@ -29,7 +29,6 @@ services:
         restart: always
         volumes:
             - attu-prod-database:/var/lib/mysql
-            - ./scripts/migration/db-init.sql:/docker-entrypoint-initdb.d/db-init.sql:ro
     job-update:
         build:
             context: .
@@ -136,31 +135,6 @@ services:
             - /srv/backups/attu-wiki:/app/backups
             - /var/log/journal:/var/log/journal:ro
             - /srv/services/caddy/certificates:/doom/certificates
-    yourls:
-        depends_on:
-            database:
-                condition: service_healthy
-        env_file:
-            - .env
-        environment:
-            - YOURLS_DB_HOST=database
-            - YOURLS_DB_NAME=attu_links
-            - YOURLS_DB_PASS=${ATTU_DB_PASSWORD}
-            - YOURLS_DB_USER=attu
-            - YOURLS_SITE=https://links.attuproject.org
-            - YOURLS_USER=doom
-        image: yourls:latest
-        logging:
-            driver: journald
-        networks:
-            - attu
-        ports:
-            - 127.0.1.4:8080:8080
-        restart: always
-        volumes:
-            - ./config/yourls/remoteip.load:/etc/apache2/mods-enabled/remoteip.load
-            - ./files/assets/favicon.ico:/var/www/mediawiki/favicon.ico
-            - ./files/dotfiles/.well-known:/var/www/mediawiki/.well-known
 volumes:
     attu-prod-database:
         name: attu-prod-database

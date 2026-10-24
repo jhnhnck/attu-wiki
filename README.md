@@ -13,9 +13,12 @@ the wiki runs as a multi-container Docker Compose application:
 | **redis** | object cache, session store, parser cache, and job queue backend |
 | **scheduler** | cron runner (Supercronic) for background jobs, backups, and maintenance |
 | **job-update** | init container that runs DB migrations before the wiki starts |
-| **yourls** | URL shortener at `links.attuproject.org` (production only) |
 
 web jobs are fully decoupled from page loads (`$wgJobRunRate = 0`); the scheduler drains the Redis-backed job queue every 2 minutes. all containers log to journald.
+
+YOURLS is removed from the deployment configuration; the replacement shortener is pending. existing database data and backups remain untouched. removing the Compose service does not stop an existing container; production shutdown is operator-owned. host Caddy retains the shortener upstream for the replacement, so short links can remain unavailable in the meantime.
+
+host migrations now dump only `attu_wiki` to `attu-wiki-only-prod.sql.gz`. the distinct filename prevents reuse of earlier multi-database migration dumps, which remain untouched.
 
 ## setup
 
@@ -45,9 +48,6 @@ SMTP_PASSWORD
 # cloudflare turnstile (captcha)
 TURNSTILE_SITE_KEY
 TURNSTILE_SECRET_KEY
-
-# yourls (url shortener)
-YOURLS_PASS
 ```
 
 ### building
@@ -71,7 +71,6 @@ docker compose up -d --build
 | NovaDiscord | bind-mounted from `./devel/` for live editing | cloned at build time |
 | backups | not mounted | `/srv/backups/attu-wiki` |
 | scheduled tasks | simulated (printed, not run) | active |
-| YOURLS | not included | included (`127.0.0.1:6009`) |
 
 ## scheduled tasks
 

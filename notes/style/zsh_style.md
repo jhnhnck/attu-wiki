@@ -236,7 +236,7 @@ comments explain *why*, not what. keep them to a single terse sentence or phrase
 
 good:
 ```zsh
-# --no-create-db: attu lacks CREATE privilege globally; load would fail on attu_links
+# --no-create-db: MARIADB_DATABASE creates the target; attu lacks global CREATE
 ```
 
 bad:

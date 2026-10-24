@@ -17,7 +17,6 @@ services:
     database:
         volumes: !override
             - attu-prod-database:/var/lib/mysql
-            - ./scripts/migration/db-init.sql:/docker-entrypoint-initdb.d/db-init.sql:ro
     redis:
         volumes: !override
             - attu-prod-redis-data:/data
@@ -38,9 +37,6 @@ services:
             - /srv/backups/attu-wiki:/app/backups
             - /var/log/journal:/var/log/journal:ro
             - /srv/services/caddy/certificates:/doom/certificates
-    yourls:
-        ports: !override
-            - 127.0.1.4:8080:8080
 volumes:
     attu-prod-database:
         name: attu-prod-database

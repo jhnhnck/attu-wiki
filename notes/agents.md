@@ -2,7 +2,9 @@ project reference guide for the Attu Project wiki repo: rules, architecture, con
 
 ## overview
 
-self-hosted MediaWiki 1.44 wiki for the [Attu Project](https://attuproject.org), running on Docker via FrankenPHP (Caddy + PHP 8.4). multi-container Compose stack: `mediawiki`, `database` (MariaDB 12), `redis`, `scheduler` (Supercronic), `job-update` init container; `yourls` in production only. all containers log to journald.
+self-hosted MediaWiki 1.44 wiki for the [Attu Project](https://attuproject.org), running on Docker via FrankenPHP (Caddy + PHP 8.4). multi-container Compose stack: `mediawiki`, `database` (MariaDB 12), `redis`, `scheduler` (Supercronic), `job-update` init container. all containers log to journald.
+
+YOURLS is removed from Compose; the replacement shortener is pending. stored data stays intact, and production shutdown is operator-owned. host Caddy retains its upstream for reuse. migration dumps now contain only `attu_wiki` and use `attu-wiki-only-prod.sql.gz` to avoid reusing legacy multi-database dumps.
 
 ## rules
 
@@ -28,8 +30,7 @@ self-hosted MediaWiki 1.44 wiki for the [Attu Project](https://attuproject.org),
 | `redis` | object cache, session store, parser cache, and job queue backend |
 | `scheduler` | Supercronic cron runner; dispatches all background tasks via `entry.zsh` |
 | `job-update` | init container; runs `update --quick` DB migrations before `mediawiki` and `scheduler` start |
-| `yourls` | URL shortener at `links.attuproject.org` (prod only, port 6009) |
-| `config/` | Caddyfile, LocalSettings.php, wiki.crontab, robots.txt, yourls config |
+| `config/` | Caddyfile, LocalSettings.php, wiki.crontab, robots.txt |
 | `scripts/` | operational scripts: task dispatcher, backups, chores, error monitor |
 | `devel/` | reference checkouts and bind-mounts: `Citizen`, `Drafts`, `MediaWiki`, `NovaDiscord` (bind-mounted into dev), `FamilyTreeEditor` |
 | `patches/` | patch files applied to upstream code at build time |
@@ -44,7 +45,7 @@ self-hosted MediaWiki 1.44 wiki for the [Attu Project](https://attuproject.org),
 | `config/wiki.crontab` | Supercronic schedule; read at container runtime by the scheduler |
 | `config/Caddyfile` | Caddy/FrankenPHP rules; 100M upload limit, 300s max wait, JSON access logs |
 | `docker-compose.dev.yml` | dev stack; ephemeral DB and Redis, bind-mounted NovaDiscord, port 6008 |
-| `docker-compose.prod.yml` | prod stack; persistent volumes, backup mount, port 6010, includes yourls |
+| `docker-compose.prod.yml` | prod stack; persistent volumes, backup mount, port 6010 |
 | `docker-compose.yml` | symlink to the active compose file; set via `ln -s docker-compose.${BUILD_TYPE}.yml` |
 
 `BUILD_TYPE` propagation: set in Docker Compose `environment:` (runtime) *and* `build.args` (build-time) so it reaches both `LocalSettings.php` and the Dockerfile stages.
@@ -163,8 +164,7 @@ attu-wiki-dev/
 │   ├── Caddyfile.trees              ← dev-only trees route snippet (imported via glob)
 │   ├── LocalSettings.php            ← MediaWiki config; reads secrets from $_ENV
 │   ├── robots.txt
-│   ├── wiki.crontab                 ← Supercronic schedule
-│   └── yourls/                      ← YOURLS config (prod only)
+│   └── wiki.crontab                 ← Supercronic schedule
 ├── scripts/
 │   ├── entry.zsh                    ← container entrypoint and task dispatcher
 │   ├── requirements.txt             ← Python deps for scripts
@@ -246,5 +246,5 @@ attu-wiki-dev/
 ## metadata
 
 ```yaml
-last_updated: 24 May 2026
+last_updated: 23 October 2026
 ```

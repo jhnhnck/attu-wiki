@@ -165,32 +165,23 @@ else
 fi
 
 # --- 2. mariadb-dump (live, while read-only) ----------------------------
-# Dumps both attu_wiki (the wiki) and attu_links (yourls); both are accessed
-# by the same `attu` user with the same password. The --databases flag emits
-# `CREATE DATABASE IF NOT EXISTS` + `USE` blocks for each. On target, the
-# init script at scripts/migration/db-init.sql pre-creates attu_links and
-# grants attu access (mariadb-dump doesn't dump grants), so the load
-# proceeds as the attu user without privilege errors.
+# only the wiki database is migrated; legacy shortener data stays on source
 set -a
 source "$project_dir/.env"
 set +a
 mkdir -p "$dump_dir"
 
-if ! should_skip "$dump_dir/attu-wiki-prod.sql.gz"; then
-    print -P "%F{cyan}[local]%f dumping attu_wiki + attu_links"
-    # --no-create-db: suppress CREATE DATABASE statements. Both databases
-    # already exist on target (attu_wiki via MARIADB_DATABASE, attu_links
-    # via the db-init.sql initdb hook), and the `attu` user lacks CREATE
-    # privilege globally — without --no-create-db the load would fail at
-    # the CREATE DATABASE for attu_links with "Access denied".
+if ! should_skip "$dump_dir/attu-wiki-only-prod.sql.gz"; then
+    print -P "%F{cyan}[local]%f dumping attu_wiki"
+    # --no-create-db: MARIADB_DATABASE creates the target; attu lacks global CREATE
     run sh -c "docker compose -f '$prod_compose' exec -T \
         -e MYSQL_PWD='$ATTU_DB_PASSWORD' database \
-        mariadb-dump --user=attu --databases attu_wiki attu_links \
+        mariadb-dump --user=attu --databases attu_wiki \
             --single-transaction --quick --no-create-db \
-      | gzip -9 > '$dump_dir/attu-wiki-prod.sql.gz'"
+      | gzip -9 > '$dump_dir/attu-wiki-only-prod.sql.gz'"
 
     if (( ! ${#DRY_RUN_FLAG} )); then
-        sql_size=$(stat --format=%s "$dump_dir/attu-wiki-prod.sql.gz" 2>/dev/null || print 0)
+        sql_size=$(stat --format=%s "$dump_dir/attu-wiki-only-prod.sql.gz" 2>/dev/null || print 0)
         if (( sql_size < 10000 )); then
             print -u2 -- "SQL dump suspiciously small ($sql_size bytes); aborting"
             exit 1

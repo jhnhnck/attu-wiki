@@ -147,7 +147,7 @@ print -P "%F{cyan}[remote]%f loading SQL dump into prod database"
 set -a
 source "$prod_dir/.env"
 set +a
-gunzip -c "$dump_dir/attu-wiki-prod.sql.gz" \
+gunzip -c "$dump_dir/attu-wiki-only-prod.sql.gz" \
     | docker compose "${prod_compose_args[@]}" exec -T \
         -e MYSQL_PWD="$ATTU_DB_PASSWORD" database \
         mariadb --user=attu --host=127.0.0.1 attu_wiki
@@ -159,7 +159,7 @@ docker compose "${prod_compose_args[@]}" up -d --wait --wait-timeout 300
 # --- Refresh dev init SQL with fresh prod dump, then boot dev
 if [[ -f "$dev_dir/docker-compose.dev.yml" ]]; then
     print -P "%F{cyan}[remote]%f seeding dev init SQL with fresh prod dump"
-    gunzip -c "$dump_dir/attu-wiki-prod.sql.gz" > "$dev_dir/attu-wiki-backup.sql"
+    gunzip -c "$dump_dir/attu-wiki-only-prod.sql.gz" > "$dev_dir/attu-wiki-backup.sql"
     print -P "%F{cyan}[remote]%f booting dev stack (waiting for healthy)"
     cd "$dev_dir"
     docker compose "${dev_compose_args[@]}" up -d --wait --wait-timeout 300
