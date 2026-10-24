@@ -17,7 +17,8 @@ case "${1:-}" in
     'task:update')
     set -eu
     cd "$APP_HOME/mediawiki"
-    php maintenance/run.php update --quick
+    sudo --preserve-env -u www-data -- \
+        php maintenance/run.php update --quick
     zsh "$USER_HOME/chores/load_modules.zsh"
     sudo chown --changes www-data:www-data "$APP_HOME/mediawiki/images"
     sudo chown --changes www-data:www-data "$APP_HOME/mediawiki/sitemap"
