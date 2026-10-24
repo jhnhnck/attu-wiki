@@ -20,6 +20,7 @@ template_list() {
         'Template:Color box'
         'Template:Main'
         'Template:Cquote'
+        'Template:CSS image crop'
     )
     print -rn -- "${(j:%0A:)templates}%0A"
 }
