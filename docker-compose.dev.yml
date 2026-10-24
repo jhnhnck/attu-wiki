@@ -12,6 +12,25 @@ networks:
         name: attu_dev
 
 services:
+    link_app:
+        build:
+            context: .
+            dockerfile: ./link_app/Dockerfile
+        healthcheck:
+            interval: 30s
+            retries: 3
+            start_period: 5s
+            test: [ "CMD", "python", "-c", "import http.client; c = http.client.HTTPConnection('localhost', 8000, timeout=2); c.request('HEAD', '/'); assert c.getresponse().status == 404" ]
+            timeout: 3s
+        logging:
+            driver: journald
+        networks:
+            - attu
+        ports:
+            - 127.0.1.5:8081:8000
+        restart: always
+        volumes:
+            - ./link_app/links.toml:/app/link_app/links.toml:ro
     database:
         env_file:
             - .env

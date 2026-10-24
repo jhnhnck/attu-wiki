@@ -295,6 +295,7 @@ RUN --mount=type=cache,sharing=locked,target=/var/lib/apt \
 
 COPY --from=gobuilder /go/bin/supercronic /usr/bin/supercronic
 COPY --chown=doom:doom ./pyproject.toml ./uv.lock $USER_HOME/
+COPY --chown=doom:doom ./link_app/pyproject.toml $USER_HOME/link_app/pyproject.toml
 COPY --chown=doom:doom --chmod=770 ./scripts $USER_HOME/
 COPY --chown=doom:doom ./config/wiki.crontab $USER_HOME/wiki.crontab
 COPY --chown=doom:doom ./wiki $USER_HOME/wiki
