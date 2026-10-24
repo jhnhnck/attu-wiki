@@ -41,8 +41,6 @@ services:
                 - BUILD_TYPE=dev
             context: .
             dockerfile: ./mediawiki.Dockerfile
-            extra_hosts:
-                - packages.xffxe4.lol:172.17.0.1
             target: scheduler
         depends_on:
             database:
@@ -69,8 +67,6 @@ services:
                 - BUILD_TYPE=dev
             context: .
             dockerfile: ./mediawiki.Dockerfile
-            extra_hosts:
-                - packages.xffxe4.lol:172.17.0.1
             target: mediawiki
         depends_on:
             job-update:
@@ -116,8 +112,6 @@ services:
                 - BUILD_TYPE=dev
             context: .
             dockerfile: ./mediawiki.Dockerfile
-            extra_hosts:
-                - packages.xffxe4.lol:172.17.0.1
             target: scheduler
         depends_on:
             job-update:

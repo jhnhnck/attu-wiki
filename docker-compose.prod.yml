@@ -33,8 +33,6 @@ services:
         build:
             context: .
             dockerfile: ./mediawiki.Dockerfile
-            extra_hosts:
-                - packages.xffxe4.lol:172.17.0.1
             target: scheduler
         depends_on:
             database:
@@ -58,8 +56,6 @@ services:
         build:
             context: .
             dockerfile: ./mediawiki.Dockerfile
-            extra_hosts:
-                - packages.xffxe4.lol:172.17.0.1
             target: mediawiki
         depends_on:
             job-update:
@@ -103,8 +99,6 @@ services:
         build:
             context: .
             dockerfile: ./mediawiki.Dockerfile
-            extra_hosts:
-                - packages.xffxe4.lol:172.17.0.1
             target: scheduler
         depends_on:
             job-update:
