@@ -2,7 +2,7 @@ project reference guide for the Attu Project wiki repo: rules, architecture, con
 
 ## overview
 
-self-hosted MediaWiki 1.44 wiki for the [Attu Project](https://attuproject.org), running on Docker via FrankenPHP (Caddy + PHP 8.4). multi-container Compose stack: `mediawiki`, `database` (MariaDB 12), `redis`, `scheduler` (Supercronic), `job-update` init container, and independent `link_app` shortener. all containers log to journald.
+self-hosted wiki for the [Attu Project](https://attuproject.org), running on Docker via FrankenPHP (Caddy + PHP 8.4). image builds target MediaWiki 1.46.2; the [upgrade plan](../.claude/plans/mediawiki-1-46/plan.md) records migration and deployment separately. multi-container Compose stack: `mediawiki`, `database` (MariaDB 12), `redis`, `scheduler` (Supercronic), `job-update` init container, and independent `link_app` shortener. all containers log to journald.
 
 the shortener runs from `link_app/` with read-only TOML configuration and no database/wiki dependency. host Caddy proxies to production `127.0.1.4:8080`; development publishes `127.0.1.5:8081`. see [shortener setup and host Caddy spec](../link_app/README.md). YOURLS is removed from Compose; stored data stays intact, and production shutdown is operator-owned. migration dumps now contain only `attu_wiki` and use `attu-wiki-only-prod.sql.gz` to avoid reusing legacy multi-database dumps.
 
@@ -199,8 +199,7 @@ attu-wiki-dev/
 │   ├── citizen-viewport.patch
 │   ├── listfiles-pagination-form.patch
 │   ├── listfiles-pagination-order.patch
-│   ├── mediawiki-deprecated-sidebar.patch
-│   └── search-skip-invalid-title.patch
+│   └── mediawiki-composer-security.patch
 ├── files/
 │   ├── assets/                      ← favicon and other static assets
 │   ├── dotfiles/                    ← .well-known and similar served files
@@ -248,5 +247,5 @@ attu-wiki-dev/
 ## metadata
 
 ```yaml
-last_updated: 23 October 2026
+last_updated: 17 November 2026
 ```

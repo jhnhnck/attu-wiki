@@ -1,4 +1,4 @@
-MediaWiki 1.44 `Special:Search` throws `PreconditionException` when a result row's `(page_namespace, page_title)` cannot be reconstructed into a proper Title; we carry a local patch and would happily upstream the diff.
+MediaWiki 1.44 `Special:Search` throws `PreconditionException` when a result row's `(page_namespace, page_title)` cannot be reconstructed into a proper Title. the 1.46.2 source includes the guard described below, so the upgrade retires our local patch.
 
 ## affected version
 
@@ -48,17 +48,17 @@ guard the body of `RevisionSearchResultTrait::initFromTitle` with `$title->canEx
 
 ## local mitigation
 
-we carry the diff as `patches/search-skip-invalid-title.patch` on the [Attu Project Wiki](https://attuproject.org). it applies cleanly against REL1_44; happy to upstream if there is a preferred channel.
+the 1.44 build carried `patches/search-skip-invalid-title.patch`. in 1.46.2, `includes/Search/RevisionSearchResult.php::initFromTitle()` already checks both null and `canExist()` before loading the revision. the replacement build uses that upstream guard.
 
 ## see also
 
 - [drafts-stash-not-the-cause.md](drafts-stash-not-the-cause.md) - other upstream MediaWiki 1.44 issue captured here
-- [../../patches/search-skip-invalid-title.patch](../../patches/search-skip-invalid-title.patch) - the carried patch
+- [1.46 compatibility evidence](../../.claude/plans/mediawiki-1-46/compatibility.md) - patch retirement and regression checks
 
 ---
 
 ## metadata
 
 ```yaml
-last_updated: 24 May 2026
+last_updated: 17 November 2026
 ```

@@ -1,9 +1,9 @@
-diff --git a/includes/specials/pagers/ImageListPager.php b/includes/specials/pagers/ImageListPager.php
-index 40f7c41c..e6c0e158 100644
---- a/includes/specials/pagers/ImageListPager.php
-+++ b/includes/specials/pagers/ImageListPager.php
-@@ -662,6 +662,8 @@ class ImageListPager extends TablePager {
-
+diff --git a/includes/Specials/Pager/ImageListPager.php b/includes/Specials/Pager/ImageListPager.php
+index 807a4f5..24a7b45 100644
+--- a/includes/Specials/Pager/ImageListPager.php
++++ b/includes/Specials/Pager/ImageListPager.php
+@@ -725,6 +725,8 @@ class ImageListPager extends TablePager {
+ 
  		$query = $this->getRequest()->getQueryValues();
  		unset( $query['title'] );
 +		unset( $query['offset'] );

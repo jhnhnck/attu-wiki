@@ -6,8 +6,8 @@ ENV TZ='America/New_York' \
 WORKDIR $APP_HOME/logs
 # ^ no reason for this other than to make the directory
 
-ARG MEDIAWIKI_MAJOR_VERSION='1.44'
-ARG MEDIAWIKI_BRANCH='REL1_44'
+ARG MEDIAWIKI_VERSION='1.46.2'
+ARG MEDIAWIKI_BRANCH='REL1_46'
 # BUILD_TYPE triples as: "dev" (local/bind-mounted extensions, see below),
 # or the artifact channel to fetch for anything else ("stable"/"latest") -
 # no separate channel knob, one field decides both.
@@ -135,7 +135,7 @@ COPY --chown=www-data:www-data ./patches $APP_HOME/patches
 
 # MediaWiki core and "included" extensions
 RUN set -eu; \
-    git clone --no-recurse-submodules --depth=1 --branch "$MEDIAWIKI_BRANCH" https://gerrit.wikimedia.org/r/mediawiki/core.git .; \
+    git clone --no-recurse-submodules --depth=1 --branch "$MEDIAWIKI_VERSION" https://gerrit.wikimedia.org/r/mediawiki/core.git .; \
     git submodule update --init --recursive -- \
         skins/ \
         extensions/CategoryTree \
@@ -144,7 +144,6 @@ RUN set -eu; \
         extensions/ConfirmEdit \
         extensions/Echo \
         extensions/InputBox \
-        extensions/Interwiki \
         extensions/Linter \
         extensions/Math \
         extensions/PageImages \
@@ -157,10 +156,13 @@ RUN set -eu; \
         extensions/TitleBlacklist \
         extensions/VisualEditor \
         extensions/WikiEditor; \
-    git apply $APP_HOME/patches/mediawiki-deprecated-sidebar.patch; \
     git apply $APP_HOME/patches/listfiles-pagination-form.patch; \
     git apply $APP_HOME/patches/listfiles-pagination-order.patch; \
-    git apply $APP_HOME/patches/search-skip-invalid-title.patch; \
+    git apply $APP_HOME/patches/mediawiki-composer-security.patch; \
+    composer config --unset audit.block-insecure; \
+    printf 'MediaWiki %s\n' "$(git rev-parse HEAD)" > $APP_HOME/source-revisions.txt; \
+    git submodule status --recursive >> $APP_HOME/source-revisions.txt; \
+    sha256sum $APP_HOME/patches/*.patch >> $APP_HOME/source-revisions.txt; \
     mkdir ./trash; \
     if [ "${BUILD_TYPE:-}" != "dev" ]; then \
         composer update --no-dev; \
@@ -168,13 +170,17 @@ RUN set -eu; \
     else \
         composer update; \
         rm -rf ./.git/objects ./.git/modules; \
-    fi;
+    fi; \
+    composer check-platform-reqs; \
+    composer audit --no-dev; \
+    sha256sum composer.lock >> $APP_HOME/source-revisions.txt;
 
 # --- skins ---
 WORKDIR $APP_HOME/mediawiki/skins
 
 RUN set -eu; \
     git clone --depth=1 https://github.com/StarCitizenTools/mediawiki-skins-Citizen.git Citizen; \
+    printf 'Citizen %s\n' "$(git -C Citizen rev-parse HEAD)" >> $APP_HOME/source-revisions.txt; \
     git -C Citizen apply $APP_HOME/patches/citizen-viewport.patch;
 
 # --- extensions ---
@@ -185,8 +191,12 @@ COPY --chown=www-data:www-data ./config/keys/attu-artifacts.pub $APP_HOME/config
 # https://www.mediawiki.org/wiki/Extension:TemplateStyles
 RUN set -eu; \
     cd TemplateStyles; \
-    composer config --no-interaction policy.advisories.block false; \
-    composer install --no-dev;
+    composer config --unset audit.block-insecure; \
+    composer require --no-update --dev mediawiki/mediawiki-codesniffer:51.0.2; \
+    composer update --no-dev; \
+    composer check-platform-reqs --no-dev; \
+    composer audit --no-dev; \
+    sha256sum composer.lock >> $APP_HOME/source-revisions.txt;
 
 # https://www.mediawiki.org/wiki/Extension:Drafts
 # https://www.mediawiki.org/wiki/Extension:CreatePageUw
@@ -211,7 +221,10 @@ RUN set -eu; \
     \
     git clone --depth=1 https://github.com/octfx/mediawiki-extensions-TemplateStylesExtender TemplateStylesExtender; \
     \
-    git clone --depth=1 https://github.com/StarCitizenTools/mediawiki-extensions-Thumbro.git Thumbro;
+    git clone --depth=1 https://github.com/StarCitizenTools/mediawiki-extensions-Thumbro.git Thumbro; \
+    for extension in Drafts CreatePageUw EasyTimeline OpenGraphMeta StopForumSpam ShortDescription TemplateStylesExtender Thumbro; do \
+        printf '%s %s\n' "$extension" "$(git -C "$extension" rev-parse HEAD)" >> $APP_HOME/source-revisions.txt; \
+    done;
 
 # https://github.com/jhnhnck/mediawiki-extensions-Discord
 # always fetched, minisign-verified, and extracted from the signed artifact
@@ -225,6 +238,8 @@ RUN set -eu; \
     curl -fsSL -o /tmp/NovaDiscord.tar.zst "$ATTU_ARTIFACT_BASE_URL/NovaDiscord/NovaDiscord-${channel}.tar.zst"; \
     curl -fsSL -o /tmp/NovaDiscord.tar.zst.minisig "$ATTU_ARTIFACT_BASE_URL/NovaDiscord/NovaDiscord-${channel}.tar.zst.minisig"; \
     minisign -V -p $APP_HOME/config/keys/attu-artifacts.pub -m /tmp/NovaDiscord.tar.zst; \
+    printf 'NovaDiscord channel %s\n' "$channel" >> $APP_HOME/source-revisions.txt; \
+    sha256sum /tmp/NovaDiscord.tar.zst >> $APP_HOME/source-revisions.txt; \
     mkdir -p NovaDiscord; \
     tar --extract --zstd --file /tmp/NovaDiscord.tar.zst --directory NovaDiscord --strip-components=1; \
     rm -f /tmp/NovaDiscord.tar.zst /tmp/NovaDiscord.tar.zst.minisig;

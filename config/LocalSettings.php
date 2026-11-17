@@ -287,7 +287,6 @@ wfLoadExtension('Thumbro');
 $wgGenerateThumbnailOnParse = true;
 $wgThumbnailEpoch = 20250601000000;
 
-wfLoadExtension('Interwiki');
 $wgGroupPermissions['sysop']['interwiki'] = true;
 
 wfLoadExtension('CreatePageUw');

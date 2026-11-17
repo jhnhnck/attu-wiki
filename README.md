@@ -1,6 +1,6 @@
 # Attu Project Wiki
 
-scripts, configs, and other bits that run the [Attu Project](https://attuproject.org) wiki: a self-hosted MediaWiki 1.44 deployment on Docker.
+scripts, configs, and other bits that run the [Attu Project](https://attuproject.org) wiki on Docker. image builds target MediaWiki 1.46.2; migration and deployment status live in the [upgrade plan](.claude/plans/mediawiki-1-46/plan.md).
 
 ## architecture
 
@@ -116,11 +116,12 @@ patches applied at build time to upstream code:
 
 | patch | target |
 |---|---|
-| `mediawiki-deprecated-sidebar.patch` | MediaWiki core |
 | `listfiles-pagination-form.patch` | MediaWiki core (Special:ListFiles next-page) |
 | `listfiles-pagination-order.patch` | MediaWiki core (Special:ListFiles next-page) |
-| `search-skip-invalid-title.patch` | MediaWiki core (Special:Search precondition) |
+| `mediawiki-composer-security.patch` | MediaWiki core (fixed Symfony YAML and PHP_CodeSniffer dependencies) |
 | `citizen-viewport.patch` | Citizen skin |
+
+the sidebar and invalid-title search fixes are upstream in 1.46.2. each image records resolved source revisions, patch hashes, Composer lock hashes, and the signed NovaDiscord artifact hash in `/app/source-revisions.txt`; reuse verified images for migration rather than rebuilding floating dependencies at cutover.
 
 ## credits
 
