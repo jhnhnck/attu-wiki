@@ -41,9 +41,11 @@ the container runs as an unprivileged user and mounts `links.toml` read-only. th
 
 ## host Caddy spec
 
-use [Caddyfile.host](Caddyfile.host) as the contents of `/srv/services/caddy/Caddyfile.d/links.attuproject-org.caddyfile`. the main host Caddyfile already imports that path and defines the shared snippets.
+the host routing spec is [Caddyfile.host](Caddyfile.host), matching `/srv/services/caddy/Caddyfile.d/links.attuproject-org.caddyfile`. it preserves both `links.attuproject.org` and `attu.link`. the main host Caddyfile glob-imports that directory; shared snippets are in `_snippets.caddyfile`. the existing live route already has the required upstream and error-page imports, so it does not need replacement when deploying the app.
 
-preserve the hostname, TLS/security snippets, and JSON access logging. proxy all paths and methods over plain HTTP to `127.0.1.4:8080` with no prefix stripping, URI rewrites, or response interception. replace the existing proxy block and its `upstream-unavailable`/`error-pages` imports with the single `reverse_proxy` line in the spec. this preserves app status and Location headers, including 404 for unknown paths/methods, without an error-page backend dependency. no extra public port or wiki Caddy change is needed.
+preserve the TLS/security snippets, JSON access logging, and the `upstream-unavailable`/`error-pages` imports inside the proxy block. configured links pass through as 302 redirects with their Location headers. on an app 404, the existing handler fetches `/404` from the branded error-page service at `127.0.0.4:8080`, forwarding the status as `X-Code` and the original URI as `X-Original-URI`. browser requests accepting HTML receive the branded page with HTTP 404; HEAD returns the same status without a body. unsupported request methods also remain 404. the error-page service selects its response format using the request's Accept header.
+
+the branded page requires the error-page service to be available; the app's direct loopback response stays plain `not found`. do not apply the older plain-proxy spec that removed these imports. no extra public port or wiki Caddy change is needed.
 
 ## operator startup and verification
 
@@ -69,7 +71,7 @@ curl --head --max-time 10 https://links.attuproject.org/guide
 curl --head --max-time 10 https://links.attuproject.org/not-a-configured-link
 ```
 
-the public checks must retain the same 302 Location and 404 results. TLS is terminated by host Caddy; the app serves HTTP only. local tests with fixture certificates do not establish the deployed certificate, DNS/tunnel route, or public endpoint state.
+the public checks must retain the same 302 Location and 404 results. use `curl --header 'Accept: text/html' https://links.attuproject.org/not-a-configured-link` to inspect the branded HTML, and check `attu.link` as well. if the host files were already correct, no Caddy reload is needed. TLS is terminated by host Caddy; the app serves HTTP only. local tests with fixture certificates do not establish the deployed certificate, DNS/tunnel route, or public endpoint state.
 
 ## config updates and recovery
 
