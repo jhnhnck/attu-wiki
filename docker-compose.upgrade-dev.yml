@@ -1,0 +1,29 @@
+---
+x-rehearsal-environment: &rehearsal-environment
+    MW_CONFIG_FILE: /app/mediawiki/LocalSettings.rehearsal.php
+    SMTP_USERNAME: ''
+    SMTP_PASSWORD: ''
+    ATTU_WIKI_WEBHOOK: ''
+    ATTU_WIKI_WEBHOOK_ALT: ''
+    ATTU_WIKI_WEBHOOK_ERROR: ''
+    ATTU_SCRIPTS_WEBHOOK: ''
+    TASKS_HEARTBEAT_KEY: ''
+
+services:
+    job-update:
+        build: !reset null
+        image: attu-mw46-dev-scheduler:1.46.2-r2
+        pull_policy: never
+        environment: *rehearsal-environment
+        volumes:
+            - ./config/LocalSettings.rehearsal.php:/app/mediawiki/LocalSettings.rehearsal.php:ro
+    mediawiki:
+        build: !reset null
+        image: attu-mw46-dev-web:1.46.2-r2
+        pull_policy: never
+        environment: *rehearsal-environment
+    scheduler:
+        build: !reset null
+        image: attu-mw46-dev-scheduler:1.46.2-r2
+        pull_policy: never
+        environment: *rehearsal-environment

@@ -222,6 +222,7 @@ RUN set -eu; \
     git clone --depth=1 https://github.com/octfx/mediawiki-extensions-TemplateStylesExtender TemplateStylesExtender; \
     \
     git clone --depth=1 https://github.com/StarCitizenTools/mediawiki-extensions-Thumbro.git Thumbro; \
+    git -C Drafts apply $APP_HOME/patches/drafts-edit-filter.patch; \
     for extension in Drafts CreatePageUw EasyTimeline OpenGraphMeta StopForumSpam ShortDescription TemplateStylesExtender Thumbro; do \
         printf '%s %s\n' "$extension" "$(git -C "$extension" rev-parse HEAD)" >> $APP_HOME/source-revisions.txt; \
     done;

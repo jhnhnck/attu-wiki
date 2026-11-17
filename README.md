@@ -60,6 +60,16 @@ docker compose up -d --build
 
 `BUILD_TYPE` controls which compose file is symlinked and toggles dev-specific behavior in the Dockerfile and `LocalSettings.php`.
 
+### 1.46 development rehearsal
+
+the upgraded dev checkout selects `docker-compose.dev.yml:docker-compose.upgrade-dev.yml` through `COMPOSE_FILE` in its local `.env`. the override uses the retained `1.46.2-r2` images, removes build directives, and loads `config/LocalSettings.rehearsal.php` in web, init and scheduler containers. mail, Discord and script notification credentials are disabled. ordinary dev jobs still run; other scheduled tasks retain their usual simulation behavior.
+
+```bash
+docker compose -f docker-compose.dev.yml -f docker-compose.upgrade-dev.yml up -d --no-build
+```
+
+the override requires the locally retained images listed in the [phase-2 inventory](.claude/plans/mediawiki-1-46/candidate-images-phase2.json). `mediawiki.compat.Dockerfile` derives them from the exact phase-1 candidates and applies only the Drafts hook patch; use `CANDIDATE_IMAGE` and `RUNTIME_USER=doom` for scheduler images. the normal Dockerfile also applies that patch for future builds, whose moving inputs must be verified again. production uses its separate Compose file and has not been upgraded by these commands. snapshot data, credentials, browser sessions and private test output stay under ignored `.local/mediawiki-1-46/`.
+
 ### dev vs prod
 
 | | dev | prod |
@@ -70,7 +80,7 @@ docker compose up -d --build
 | database | ephemeral (loaded from backup SQL) | persistent volume |
 | redis | ephemeral | periodic save, persistent volume |
 | composer | includes dev dependencies | `--no-dev` |
-| NovaDiscord | bind-mounted from `./devel/` for live editing | cloned at build time |
+| NovaDiscord | signed `latest` artifact | signed `stable` artifact |
 | backups | not mounted | `/srv/backups/attu-wiki` |
 | scheduled tasks | simulated (printed, not run) | active |
 
@@ -120,6 +130,7 @@ patches applied at build time to upstream code:
 | `listfiles-pagination-order.patch` | MediaWiki core (Special:ListFiles next-page) |
 | `mediawiki-composer-security.patch` | MediaWiki core (fixed Symfony YAML and PHP_CodeSniffer dependencies) |
 | `citizen-viewport.patch` | Citizen skin |
+| `drafts-edit-filter.patch` | Drafts (supported edit hook; preserves non-JavaScript drafts) |
 
 the sidebar and invalid-title search fixes are upstream in 1.46.2. each image records resolved source revisions, patch hashes, Composer lock hashes, and the signed NovaDiscord artifact hash in `/app/source-revisions.txt`; reuse verified images for migration rather than rebuilding floating dependencies at cutover.
 

@@ -1,0 +1,76 @@
+diff --git a/extension.json b/extension.json
+--- a/extension.json
++++ b/extension.json
+@@ -98,7 +98,7 @@
+ 	"Hooks": {
+ 		"UserGetDefaultOptions": "main",
+ 		"GetPreferences": "main",
+-		"EditFilter": "main",
++		"EditFilterMergedContent": "main",
+ 		"PageSaveComplete": "main",
+ 		"PageUndeleteComplete": "main",
+ 		"SpecialMovepageAfterMove": "main",
+diff --git a/includes/DraftHooks.php b/includes/DraftHooks.php
+--- a/includes/DraftHooks.php
++++ b/includes/DraftHooks.php
+@@ -7,6 +7,8 @@
+  */
+ 
+ use MediaWiki\Config\Config;
++use MediaWiki\Content\Content;
++use MediaWiki\Context\IContextSource;
+ use MediaWiki\EditPage\EditPage;
+ use MediaWiki\Html\Html;
+ use MediaWiki\Linker\Linker;
+@@ -18,12 +20,14 @@
+ use MediaWiki\Permissions\Authority;
+ use MediaWiki\Revision\RevisionRecord;
+ use MediaWiki\Specials\SpecialMovePage;
++use MediaWiki\Status\Status;
+ use MediaWiki\Storage\EditResult;
+ use MediaWiki\Title\Title;
++use MediaWiki\User\User;
+ use MediaWiki\User\UserIdentity;
+ 
+ class DraftHooks implements
+-	\MediaWiki\Hook\EditFilterHook,
++	\MediaWiki\Hook\EditFilterMergedContentHook,
+ 	\MediaWiki\Hook\EditPageBeforeEditButtonsHook,
+ 	\MediaWiki\Hook\EditPage__attemptSave_afterHook,
+ 	\MediaWiki\Hook\EditPage__showEditForm_initialHook,
+@@ -305,21 +309,21 @@
+ 	}
+ 
+ 	/**
+-	 * EditFilter hook
+-	 * Intercept the saving of an article to detect if the submission was from
+-	 * the non-JavaScript save draft button
+-	 *
+-	 * @param EditPage $editor
+-	 * @param string $text
+-	 * @param string $section
+-	 * @param string &$error
++	 * keep non-JavaScript draft submissions on the edit form
++	 *
++	 * @param IContextSource $context
++	 * @param Content $content
++	 * @param Status $status
+ 	 * @param string $summary
+-	 */
+-	public function onEditFilter( $editor, $text, $section, &$error, $summary ) {
+-		// Don't save if the save draft button caused the submit
+-		if ( $editor->getArticle()->getContext()->getRequest()->getText( 'wpDraftSave' ) !== '' ) {
+-			// Modify the error so it's clear we want to remain in edit mode
+-			$error = ' ';
++	 * @param User $user
++	 * @param bool $minoredit
++	 * @return bool|void
++	 */
++	public function onEditFilterMergedContent(
++		IContextSource $context, Content $content, Status $status, $summary, User $user, $minoredit
++	) {
++		if ( $context->getRequest()->getText( 'wpDraftSave' ) !== '' ) {
++			return false;
+ 		}
+ 	}
+ 

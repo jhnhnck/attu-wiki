@@ -38,6 +38,7 @@ sitemap/
 *.sql
 
 ### Local / runtime ###
+.local/
 docker-compose.yml
 devel/
 .claude/worktrees/

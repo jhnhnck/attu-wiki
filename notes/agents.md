@@ -33,7 +33,7 @@ the shortener runs from `link_app/` with read-only TOML configuration and no dat
 | `link_app/` | independent FastAPI shortener, uv workspace member, image, TOML mapping, and host Caddy spec |
 | `config/` | Caddyfile, LocalSettings.php, wiki.crontab, robots.txt |
 | `scripts/` | operational scripts: task dispatcher, backups, chores, error monitor |
-| `devel/` | reference checkouts and bind-mounts: `Citizen`, `Drafts`, `MediaWiki`, `NovaDiscord` (bind-mounted into dev), `FamilyTreeEditor` |
+| `devel/` | reference checkouts: `Citizen`, `Drafts`, `MediaWiki`, `NovaDiscord`, `FamilyTreeEditor` |
 | `patches/` | patch files applied to upstream code at build time |
 | `files/` | static assets: spam IP list, fonts, favicon, dotfiles served by the wiki |
 
@@ -52,6 +52,8 @@ the shortener runs from `link_app/` with read-only TOML configuration and no dat
 `BUILD_TYPE` propagation: set in Docker Compose `environment:` (runtime) *and* `build.args` (build-time) so it reaches both `LocalSettings.php` and the Dockerfile stages.
 
 `$attuDevMode` in `LocalSettings.php`: `true` when `BUILD_TYPE=dev`; enables debug logging, disables email, switches webhook to alt URL.
+
+the 1.46 dev rehearsal additionally selects `docker-compose.upgrade-dev.yml` through local `.env` `COMPOSE_FILE`. it uses retained `1.46.2-r2` images with build directives removed and `MW_CONFIG_FILE=/app/mediawiki/LocalSettings.rehearsal.php`, inherited through the init container's mounts. this disables mail/Discord/Pingback and external Commons requests; script notification credentials are cleared. see the [phase-2 record](../.claude/plans/mediawiki-1-46/rehearsal.md) before changing images or removing the override. private snapshots and browser/session evidence live under ignored `.local/mediawiki-1-46/`.
 
 ## conventions: shell (zsh)
 
@@ -97,7 +99,7 @@ docker compose up -d --build
 
 wiki available at `https://dev.attuproject.org` (requires reverse proxy on host → `127.0.1.5:8080`).
 
-dev DB is ephemeral; it reinitializes from `attu-wiki-backup.sql` every fresh start. Redis is also ephemeral in dev. NovaDiscord is bind-mounted from `./devel/NovaDiscord/` (read-only inside containers) for live editing.
+dev DB has an anonymous data volume; preserve it before recreating containers, since fresh storage initializes from `attu-wiki-backup.sql`. Redis is also ephemeral in dev. NovaDiscord comes from the signed `latest` artifact; the old bind-mounted delivery path is no longer used.
 
 to rebuild after config changes:
 
@@ -155,7 +157,9 @@ attu-wiki-dev/
 ├── LICENSE.md
 ├── README.md
 ├── mediawiki.Dockerfile             ← multi-stage: php-base, mediawiki, scheduler
+├── mediawiki.compat.Dockerfile      ← narrow fixes derived from retained candidate images
 ├── docker-compose.dev.yml
+├── docker-compose.upgrade-dev.yml   ← verified images and notification-isolated dev settings
 ├── docker-compose.prod.yml
 ├── docker-compose.yml               ← symlink to active compose file
 ├── pyproject.toml                   ← ruff + basedpyright config
@@ -165,6 +169,7 @@ attu-wiki-dev/
 │   ├── Caddyfile                    ← FrankenPHP/Caddy web server rules
 │   ├── Caddyfile.trees              ← dev-only trees route snippet (imported via glob)
 │   ├── LocalSettings.php            ← MediaWiki config; reads secrets from $_ENV
+│   ├── LocalSettings.rehearsal.php  ← loads normal settings, then disables outgoing integrations
 │   ├── robots.txt
 │   └── wiki.crontab                 ← Supercronic schedule
 ├── scripts/
@@ -193,12 +198,13 @@ attu-wiki-dev/
 │   ├── Drafts/                      ← reference checkout of Drafts extension
 │   ├── FamilyTreeEditor/            ← active dev; included into dev stack via include:
 │   ├── MediaWiki/                   ← reference checkout of MediaWiki core
-│   └── NovaDiscord/                 ← custom extension; bind-mounted :ro in dev
+│   └── NovaDiscord/                 ← custom extension reference; runtime uses signed artifacts
 │       └── notes/                   ← extension dev notes; agents.md is the primary guide
 ├── patches/
 │   ├── citizen-viewport.patch
 │   ├── listfiles-pagination-form.patch
 │   ├── listfiles-pagination-order.patch
+│   ├── drafts-edit-filter.patch
 │   └── mediawiki-composer-security.patch
 ├── files/
 │   ├── assets/                      ← favicon and other static assets
