@@ -179,7 +179,9 @@ RUN set -eu; \
 WORKDIR $APP_HOME/mediawiki/skins
 
 RUN set -eu; \
-    git clone --depth=1 https://github.com/StarCitizenTools/mediawiki-skins-Citizen.git Citizen; \
+    git init Citizen; \
+    git -C Citizen fetch --depth=1 https://github.com/StarCitizenTools/mediawiki-skins-Citizen.git 12d7275110880e57b5d4b7ee6bd48dc15f05c4b6; \
+    git -C Citizen checkout --detach FETCH_HEAD; \
     printf 'Citizen %s\n' "$(git -C Citizen rev-parse HEAD)" >> $APP_HOME/source-revisions.txt; \
     git -C Citizen apply $APP_HOME/patches/citizen-viewport.patch;
 
