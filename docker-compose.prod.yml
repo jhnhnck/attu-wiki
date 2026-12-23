@@ -108,7 +108,8 @@ services:
         image: redis:8
         logging:
             driver: journald
-        mem_limit: 1024m
+        mem_limit: 3072m
+        memswap_limit: 4096m
         networks:
             - attu
         restart: always
