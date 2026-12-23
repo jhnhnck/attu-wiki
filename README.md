@@ -62,11 +62,13 @@ docker compose up -d --build
 
 ### NovaWebhook releases
 
-[The lock file](config/novawebhook.lock.json) contains `null` until the first verified release. This disables the extension without contacting GitLab. Both image modes use the same pin.
+Each wiki build selects the highest stable NovaWebhook `4.x` release from [GitLab project 17](https://gitlab.xffxe4.lol/pkgs/mediawiki-extensions). The builder needs Tailscale access to `gitlab.auroch-vector.ts.net`. A new minor or patch release is picked up on the next build. Moving to another major requires changing `MAJOR` in [the resolver](build/novawebhook.py).
 
-From the repository root with curl, Minisign and zstd on PATH, run `uv run build/novawebhook.py lock` to select the highest published stable `4.0.*` release in GitLab project 12. To select an exact release or skip package listing, use `uv run build/novawebhook.py lock --version 4.0.0`. Both commands verify the signed metadata and archive against [the trusted public key](config/keys/attu-artifacts.pub) before replacing the lock. Run `uv run build/test_novawebhook.py` for offline tests with disposable keys.
+The build verifies the selected release against [the trusted public key](config/keys/attu-artifacts.pub), checks the archive and requirements, and records the result in `/app/source-revisions.txt` and `/app/NovaWebhook.pin.json`. Missing stable releases or failed checks stop the build. Snapshots and prereleases are excluded. Run `uv run build/test_novawebhook.py` with Minisign and zstd on PATH for offline tests.
 
-Review and commit the lock change, then rebuild the web and scheduler images. Builds verify the pinned package and record its version, commit, digest and pipeline URL in `/app/source-revisions.txt`. A failed download or verification stops the build. Restore the previous lock from Git and rebuild to roll back. A retained rehearsal image does not pick up lock changes.
+Compose disables layer caching for the wiki builds to force fresh discovery. For direct Buildx builds, include `--no-cache-filter novawebhook` to refresh just that stage. Running containers and retained rehearsal images stay unchanged until replaced.
+
+For rollback, save `/app/NovaWebhook.pin.json` from a known good image. Pass its contents for one build, for example `NOVAWEBHOOK_ROLLBACK="$(cat NovaWebhook.pin.json)" docker compose -f docker-compose.dev.yml build`. The build verifies that version, source commit and digest. Omit the override to resume automatic updates.
 
 ### 1.46 development rehearsal
 
@@ -88,7 +90,7 @@ the override requires the locally retained images listed in the [phase-2 invento
 | database | ephemeral (loaded from backup SQL) | persistent volume |
 | redis | ephemeral | periodic save, persistent volume |
 | composer | includes dev dependencies | `--no-dev` |
-| NovaWebhook | shared package lock | shared package lock |
+| NovaWebhook | latest stable 4.x | latest stable 4.x |
 | backups | not mounted | `/srv/backups/attu-wiki` |
 | scheduled tasks | simulated (printed, not run) | active |
 

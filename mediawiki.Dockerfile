@@ -230,10 +230,11 @@ RUN set -eu; \
 FROM php-base AS novawebhook
 WORKDIR /app
 COPY --chown=www-data:www-data build/novawebhook.py ./
-COPY --chown=www-data:www-data config/novawebhook.lock.json config/
-RUN python3 novawebhook.py install --output /app/verified --mediawiki "$MEDIAWIKI_VERSION" --php "$(php -r 'echo PHP_VERSION;')"
+ARG NOVAWEBHOOK_ROLLBACK=""
+RUN python3 novawebhook.py --rollback "$NOVAWEBHOOK_ROLLBACK" --output /app/verified --mediawiki "$MEDIAWIKI_VERSION" --php "$(php -r 'echo PHP_VERSION;')"
 
 FROM php-base AS wiki
+COPY --from=novawebhook /app/verified/NovaWebhook.pin.json /app/
 COPY --from=novawebhook --chown=www-data:www-data /app/verified/extensions/ /app/mediawiki/extensions/
 RUN --mount=type=bind,from=novawebhook,source=/app/verified/revision,target=/tmp/nova-revision \
     cat /tmp/nova-revision >> /app/source-revisions.txt

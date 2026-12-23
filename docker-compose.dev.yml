@@ -58,7 +58,9 @@ services:
         build:
             args:
                 - BUILD_TYPE=dev
+                - NOVAWEBHOOK_ROLLBACK
             context: .
+            no_cache: true
             dockerfile: ./mediawiki.Dockerfile
             target: scheduler
         depends_on:
@@ -84,7 +86,9 @@ services:
         build:
             args:
                 - BUILD_TYPE=dev
+                - NOVAWEBHOOK_ROLLBACK
             context: .
+            no_cache: true
             dockerfile: ./mediawiki.Dockerfile
             target: mediawiki
         depends_on:
@@ -129,7 +133,9 @@ services:
         build:
             args:
                 - BUILD_TYPE=dev
+                - NOVAWEBHOOK_ROLLBACK
             context: .
+            no_cache: true
             dockerfile: ./mediawiki.Dockerfile
             target: scheduler
         depends_on:

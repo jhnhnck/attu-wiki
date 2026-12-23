@@ -17,9 +17,16 @@ VERSION = '4.0.0'
 
 class PackageTests(unittest.TestCase):
     def test_discovery(self) -> None:
-        entries = [dict(name='novawebhook', version=v) for v in ('4.0.9', '4.0.10', '4.1.0', '4.0.11-rc1', 'snapshot-1-g123')]
-        with patch.object(nova, 'fetch', return_value=json.dumps(entries).encode()):
-            self.assertEqual(nova.latest(), '4.0.10')
+        entry = dict(name='novawebhook', package_type='generic', status='default', version='4.9.9')
+        entries = [entry | dict(version=v) for v in ('4.10.0', '4.10.2', '5.0.0', '4.11.0-rc1', 'snapshot-1-g123')]
+        entries.extend([entry | dict(version='4.12.0', status='hidden'), entry | dict(version='4.13.0', name='novawebhook-other')])
+        with patch.object(nova, 'fetch', side_effect=[json.dumps([entry] * 100).encode(), json.dumps(entries).encode()]) as fetch:
+            self.assertEqual(nova.latest(), '4.10.2')
+            self.assertTrue(fetch.call_args.args[0].endswith('&page=2'))
+
+    def test_no_release(self) -> None:
+        with patch.object(nova, 'fetch', return_value=b'[]'), self.assertRaisesRegex(ValueError, 'No stable'):
+            nova.latest()
 
     def setUp(self) -> None:
         temporary = TemporaryDirectory()
@@ -63,24 +70,34 @@ class PackageTests(unittest.TestCase):
         self.package()
         pin = nova.verify(VERSION, '1.46.2', '8.4.0')
         output = self.directory / 'installed'
-        nova.verify(VERSION, '1.46.2', '8.4.0', locked=pin, output=output)
+        nova.verify(VERSION, '1.46.2', '8.4.0', rollback=pin, output=output)
         self.assertTrue((output / 'extensions/NovaWebhook/extension.json').exists())
-        with self.assertRaisesRegex(ValueError, 'differs from lock'):
-            nova.verify(VERSION, '1.46.2', '8.4.0', locked=pin | {'commit': 'b' * 40})
+        with self.assertRaisesRegex(ValueError, 'differs from rollback reference'):
+            nova.verify(VERSION, '1.46.2', '8.4.0', rollback=pin | {'commit': 'b' * 40})
         with self.assertRaisesRegex(ValueError, 'does not satisfy'):
             nova.verify(VERSION, '1.44.0', '8.4.0')
 
-    def test_lock_and_failed_refresh(self) -> None:
+    def test_build_and_rollback(self) -> None:
         self.package()
-        lock = self.directory / 'lock.json'
-        with patch.object(nova, 'LOCK', lock), patch('sys.argv', ['novawebhook', 'lock', '--version', VERSION]):
+        output = self.directory / 'build'
+        args = ['novawebhook', '--mediawiki', '1.46.2', '--php', '8.4.0', '--output', str(output)]
+        with patch.object(nova, 'latest', return_value=VERSION) as latest, patch('sys.argv', args):
             nova.main()
-            original = lock.read_bytes()
-            self.assertEqual(json.loads(original)['version'], VERSION)
-            (self.directory / 'package.json.minisig').unlink()
-            with self.assertRaises(FileNotFoundError):
-                nova.main()
-            self.assertEqual(lock.read_bytes(), original)
+            latest.assert_called_once()
+            pin = (output / 'NovaWebhook.pin.json').read_text()
+            args[-1] = str(self.directory / 'rollback')
+            args.extend(['--rollback', pin])
+            nova.main()
+            latest.assert_called_once()
+            self.assertEqual((self.directory / 'rollback/NovaWebhook.pin.json').read_text(), pin)
+
+    def test_missing_signature_stops_build(self) -> None:
+        self.package()
+        (self.directory / 'package.json.minisig').unlink()
+        with patch.object(nova, 'latest', return_value=VERSION) as latest, patch('sys.argv', ['novawebhook', '--mediawiki', '1.46.2', '--php', '8.4.0', '--output', str(self.directory / 'failed')]), self.assertRaises(FileNotFoundError):
+            nova.main()
+        latest.assert_called_once()
+        self.assertFalse((self.directory / 'failed').exists())
 
     def test_tampering(self) -> None:
         self.package()

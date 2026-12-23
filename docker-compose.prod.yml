@@ -51,6 +51,9 @@ services:
     job-update:
         build:
             context: .
+            args:
+                - NOVAWEBHOOK_ROLLBACK
+            no_cache: true
             dockerfile: ./mediawiki.Dockerfile
             target: scheduler
         depends_on:
@@ -74,6 +77,9 @@ services:
     mediawiki:
         build:
             context: .
+            args:
+                - NOVAWEBHOOK_ROLLBACK
+            no_cache: true
             dockerfile: ./mediawiki.Dockerfile
             target: mediawiki
         depends_on:
@@ -118,6 +124,9 @@ services:
     scheduler:
         build:
             context: .
+            args:
+                - NOVAWEBHOOK_ROLLBACK
+            no_cache: true
             dockerfile: ./mediawiki.Dockerfile
             target: scheduler
         depends_on:

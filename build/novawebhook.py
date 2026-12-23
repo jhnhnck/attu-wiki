@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""novawebhook | resolve and install signed NovaWebhook 4.0 releases."""
+"""novawebhook | resolve and install signed NovaWebhook 4.x releases."""
 
 import argparse
 import hashlib
@@ -11,13 +11,13 @@ import tarfile
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-PROJECT = 'https://registry.auroch-vector.ts.net/api/v4/projects/12/packages'
+PROJECT = 'https://gitlab.auroch-vector.ts.net/api/v4/projects/17/packages'
 REPOSITORY = 'https://gitlab.xffxe4.lol/jhn/mediawiki-nova-webook'
 ROOT = 'NovaWebhook'
 ARCHIVE = f'{ROOT}.tar.zst'
-RELEASE = re.compile(r'4\.0\.(0|[1-9][0-9]*)')
+MAJOR = 4
+RELEASE = re.compile(rf'{MAJOR}\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)')
 KEY = Path('config/keys/attu-artifacts.pub')
-LOCK = Path('config/novawebhook.lock.json')
 
 
 def require(condition: bool, message: str) -> None:
@@ -30,7 +30,7 @@ def run(*args: str | Path) -> bytes:
 
 
 def fetch(url: str) -> bytes:
-    return run('curl', '-q', '-fsSL', '--proto', '=https', '--max-time', '120', url)
+    return run('curl', '-q', '-fsS', '--max-redirs', '0', '-L', '--proto', '=https', '--max-time', '120', url)
 
 
 def latest() -> str:
@@ -40,13 +40,13 @@ def latest() -> str:
         entries = json.loads(fetch(f'{PROJECT}?package_type=generic&package_name=novawebhook&per_page=100&page={page}'))
         for entry in entries:
             version = entry['version']
-            if entry['name'] == 'novawebhook' and RELEASE.fullmatch(version or ''):
+            if entry['name'] == 'novawebhook' and entry['package_type'] == 'generic' and entry['status'] == 'default' and RELEASE.fullmatch(version or ''):
                 versions.add(version)
         if len(entries) < 100:
             break
         page += 1
-    require(bool(versions), 'No NovaWebhook 4.0 releases found')
-    return max(versions, key=lambda version: int(version.split('.')[-1]))
+    require(bool(versions), f'No stable NovaWebhook {MAJOR}.x release found')
+    return max(versions, key=lambda version: tuple(map(int, version.split('.'))))
 
 
 def signed(directory: Path, version: str, name: str) -> Path:
@@ -54,7 +54,7 @@ def signed(directory: Path, version: str, name: str) -> Path:
     path = directory / name
     path.write_bytes(fetch(f'{base}/{name}'))
     (directory / f'{name}.minisig').write_bytes(fetch(f'{base}/{name}.minisig'))
-    run('minisign', '-V', '-p', KEY, '-m', path)
+    run('minisign', '-V', '-H', '-p', KEY, '-m', path)
     return path
 
 
@@ -102,43 +102,32 @@ def unpack(archive: Path, pin: dict) -> Path:
     return extension
 
 
-def verify(version: str, mediawiki: str, php: str, *, locked: dict | None = None, output: Path | None = None) -> dict:
-    require(bool(RELEASE.fullmatch(version)), 'Expected a 4.0.x release')
+def verify(version: str, mediawiki: str, php: str, *, rollback: dict | None = None, output: Path | None = None) -> dict:
+    require(bool(RELEASE.fullmatch(version)), f'Expected a {MAJOR}.x release')
     with TemporaryDirectory() as temporary:
         directory = Path(temporary)
         metadata = json.loads(signed(directory, version, 'package.json').read_bytes())
         pin = reference(metadata, version, mediawiki, php)
-        require(locked is None or pin == locked, 'Signed metadata differs from lock')
+        if rollback is not None:
+            require(all(pin[field] == rollback[field] for field in ('version', 'commit', 'sha256')), 'Signed metadata differs from rollback reference')
         extension = unpack(signed(directory, version, ARCHIVE), pin)
         if output is not None:
             shutil.copytree(extension, output / 'extensions' / ROOT)
+            (output / 'NovaWebhook.pin.json').write_text(json.dumps(pin, indent=2) + '\n')
             (output / 'revision').write_text(f'NovaWebhook {version} {pin["commit"]} {pin["sha256"]} {pin["pipeline"]}\n')
         return pin
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=['lock', 'install'])
-    parser.add_argument('--version')
-    parser.add_argument('--mediawiki', default='1.46.2')
-    parser.add_argument('--php', default='8.4.0')
-    parser.add_argument('--output', type=Path)
+    parser.add_argument('--rollback', help='previously verified NovaWebhook.pin.json contents')
+    parser.add_argument('--mediawiki', required=True)
+    parser.add_argument('--php', required=True)
+    parser.add_argument('--output', required=True, type=Path)
     args = parser.parse_args()
-    if args.action == 'lock':
-        pin = verify(args.version or latest(), args.mediawiki, args.php)
-        temporary = LOCK.with_suffix('.tmp')
-        temporary.write_text(json.dumps(pin, indent=2) + '\n')
-        temporary.replace(LOCK)
-        print(LOCK.read_text())
-        return
-    if args.version or not args.output:
-        parser.error('install requires --output and uses only the locked version')
-    locked = json.loads(LOCK.read_bytes())
-    (args.output / 'extensions').mkdir(parents=True)
-    if locked is None:
-        (args.output / 'revision').write_text('NovaWebhook disabled\n')
-        return
-    verify(locked['version'], args.mediawiki, args.php, locked=locked, output=args.output)
+    rollback = json.loads(args.rollback) if args.rollback else None
+    version = rollback['version'] if args.rollback else latest()
+    verify(version, args.mediawiki, args.php, rollback=rollback, output=args.output)
 
 
 if __name__ == '__main__':
