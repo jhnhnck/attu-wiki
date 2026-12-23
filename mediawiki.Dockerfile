@@ -227,7 +227,16 @@ RUN set -eu; \
         printf '%s %s\n' "$extension" "$(git -C "$extension" rev-parse HEAD)" >> $APP_HOME/source-revisions.txt; \
     done;
 
-# NovaDiscord temporarily disabled while the package service is unavailable.
+FROM php-base AS novawebhook
+WORKDIR /app
+COPY --chown=www-data:www-data build/novawebhook.py ./
+COPY --chown=www-data:www-data config/novawebhook.lock.json config/
+RUN python3 novawebhook.py install --output /app/verified --mediawiki "$MEDIAWIKI_VERSION" --php "$(php -r 'echo PHP_VERSION;')"
+
+FROM php-base AS wiki
+COPY --from=novawebhook --chown=www-data:www-data /app/verified/extensions/ /app/mediawiki/extensions/
+RUN --mount=type=bind,from=novawebhook,source=/app/verified/revision,target=/tmp/nova-revision \
+    cat /tmp/nova-revision >> /app/source-revisions.txt
 
 # AttuEditor disabled until its build output is ready
 # RUN set -eu; \
@@ -248,7 +257,7 @@ COPY --chown=www-data:www-data ./files/dotfiles/ $APP_HOME/mediawiki
 COPY --chown=www-data:www-data ./config/robots.txt $APP_HOME/mediawiki
 
 # Main image
-FROM php-base AS mediawiki
+FROM wiki AS mediawiki
 
 USER root
 WORKDIR $APP_HOME/mediawiki
@@ -268,7 +277,7 @@ FROM golang:latest AS gobuilder
 RUN go install github.com/aptible/supercronic@latest
 
 # Scheduler
-FROM php-base AS scheduler
+FROM wiki AS scheduler
 
 USER doom
 WORKDIR $USER_HOME

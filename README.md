@@ -60,6 +60,14 @@ docker compose up -d --build
 
 `BUILD_TYPE` controls which compose file is symlinked and toggles dev-specific behavior in the Dockerfile and `LocalSettings.php`.
 
+### NovaWebhook releases
+
+[The lock file](config/novawebhook.lock.json) contains `null` until the first verified release. This disables the extension without contacting GitLab. Both image modes use the same pin.
+
+From the repository root with curl, Minisign and zstd on PATH, run `uv run build/novawebhook.py lock` to select the highest published stable `4.0.*` release in GitLab project 12. To select an exact release or skip package listing, use `uv run build/novawebhook.py lock --version 4.0.0`. Both commands verify the signed metadata and archive against [the trusted public key](config/keys/attu-artifacts.pub) before replacing the lock. Run `uv run build/test_novawebhook.py` for offline tests with disposable keys.
+
+Review and commit the lock change, then rebuild the web and scheduler images. Builds verify the pinned package and record its version, commit, digest and pipeline URL in `/app/source-revisions.txt`. A failed download or verification stops the build. Restore the previous lock from Git and rebuild to roll back. A retained rehearsal image does not pick up lock changes.
+
 ### 1.46 development rehearsal
 
 the upgraded dev checkout selects `docker-compose.dev.yml:docker-compose.upgrade-dev.yml` through `COMPOSE_FILE` in its local `.env`. the override uses the retained `1.46.2-r2` images, removes build directives, and loads `config/LocalSettings.rehearsal.php` in web, init and scheduler containers. mail, Discord and script notification credentials are disabled. ordinary dev jobs still run; other scheduled tasks retain their usual simulation behavior.
@@ -80,7 +88,7 @@ the override requires the locally retained images listed in the [phase-2 invento
 | database | ephemeral (loaded from backup SQL) | persistent volume |
 | redis | ephemeral | periodic save, persistent volume |
 | composer | includes dev dependencies | `--no-dev` |
-| NovaDiscord | temporarily disabled | temporarily disabled |
+| NovaWebhook | shared package lock | shared package lock |
 | backups | not mounted | `/srv/backups/attu-wiki` |
 | scheduled tasks | simulated (printed, not run) | active |
 
@@ -113,7 +121,7 @@ full reference: [notes/features/scheduled-tasks.md](notes/features/scheduled-tas
 | Cloudflare Turnstile | CAPTCHA for account creation |
 | ProtonMail | SMTP provider for wiki notifications |
 | discord.sh | formatted Discord webhook alerts for operational events |
-| NovaDiscord | temporarily disabled while the package service is unavailable |
+| NovaWebhook | signed GitLab package for wiki activity and exception notifications |
 | cysystemd + pydantic | used by the error rate monitor to read and parse journald entries |
 
 ### custom namespaces

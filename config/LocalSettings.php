@@ -230,34 +230,34 @@ $wgEchoMaxUpdateCount = 99999 + 1;
 
 wfLoadExtension('SyntaxHighlight_GeSHi');
 
-/* NovaDiscord temporarily disabled while the package service is unavailable.
-wfLoadExtension('NovaDiscord');
-$wgDiscordNoBots = false;
-$wgDiscordPrivateExceptionAlerts = true;
+if (is_file(__DIR__ . '/extensions/NovaWebhook/extension.json')) {
+    wfLoadExtension('NovaWebhook');
+    $wgNovaWebhookNoBots = false;
+    $wgNovaWebhookPrivateExceptionAlerts = true;
 
-$wgDiscordWebhooks = [['url' => "{$_ENV['ATTU_WIKI_WEBHOOK_ERROR']}", 'hooks' => ['LogException']]];
+    $wgNovaWebhookEndpoints = [['url' => "{$_ENV['ATTU_WIKI_WEBHOOK_ERROR']}", 'hooks' => ['LogException']]];
 
-if (!$attuDevMode) {
-    $wgDiscordWebhooks[] = ['url' => "{$_ENV['ATTU_WIKI_WEBHOOK']}"];
-    $wgDiscordDisabledUsers = ['127.0.0.1'];
-} else {
-    $wgDiscordWebhooks[] = ['url' => "{$_ENV['ATTU_WIKI_WEBHOOK_ALT']}"];
+    if (!$attuDevMode) {
+        $wgNovaWebhookEndpoints[] = ['url' => "{$_ENV['ATTU_WIKI_WEBHOOK']}"];
+        $wgNovaWebhookDisabledUsers = ['127.0.0.1'];
+    } else {
+        $wgNovaWebhookEndpoints[] = ['url' => "{$_ENV['ATTU_WIKI_WEBHOOK_ALT']}"];
+    }
+
+    $wgNovaWebhookExceptionDenyList = [
+        // Host workstation reboot windows; brief 5xx until DB container is healthy.
+        // Going away with the planned server migration.
+        ['class' => 'Wikimedia\Rdbms\DBConnectionError',
+         'messageContains' => 'Connection refused'],
+        ['class' => 'Wikimedia\Rdbms\DBQueryDisconnectedError',
+         'messageContains' => 'MySQL server has gone away'],
+
+        // Race between parallel runJobs.php workers updating page_links_updated.
+        // Benign — link tables already updated, only the timestamp UPDATE collided.
+        ['class' => 'Wikimedia\Rdbms\DBQueryError',
+         'messageContains' => 'Error 1020'],
+    ];
 }
-
-$wgDiscordExceptionDenyList = [
-    // Host workstation reboot windows; brief 5xx until DB container is healthy.
-    // Going away with the planned server migration.
-    ['class' => 'Wikimedia\Rdbms\DBConnectionError',
-     'messageContains' => 'Connection refused'],
-    ['class' => 'Wikimedia\Rdbms\DBQueryDisconnectedError',
-     'messageContains' => 'MySQL server has gone away'],
-
-    // Race between parallel runJobs.php workers updating page_links_updated.
-    // Benign — link tables already updated, only the timestamp UPDATE collided.
-    ['class' => 'Wikimedia\Rdbms\DBQueryError',
-     'messageContains' => 'Error 1020'],
-];
-*/
 
 // route exceptions to a dedicated log file in both dev and prod
 $wgDebugLogGroups['exception'] = "{$_ENV['APP_HOME']}/logs/exception-{$wgDBname}.log";
