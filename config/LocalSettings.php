@@ -230,7 +230,7 @@ $wgEchoMaxUpdateCount = 99999 + 1;
 
 wfLoadExtension('SyntaxHighlight_GeSHi');
 
-# btw this ones mine -jhn
+/* NovaDiscord temporarily disabled while the package service is unavailable.
 wfLoadExtension('NovaDiscord');
 $wgDiscordNoBots = false;
 $wgDiscordPrivateExceptionAlerts = true;
@@ -257,6 +257,7 @@ $wgDiscordExceptionDenyList = [
     ['class' => 'Wikimedia\Rdbms\DBQueryError',
      'messageContains' => 'Error 1020'],
 ];
+*/
 
 // route exceptions to a dedicated log file in both dev and prod
 $wgDebugLogGroups['exception'] = "{$_ENV['APP_HOME']}/logs/exception-{$wgDBname}.log";

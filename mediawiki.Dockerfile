@@ -9,9 +9,7 @@ WORKDIR $APP_HOME/logs
 ARG MEDIAWIKI_VERSION='1.46.2'
 ARG MEDIAWIKI_BRANCH='REL1_46'
 ARG MW_CODESNIFFER_VERSION=51.0.2
-# BUILD_TYPE triples as: "dev" (local/bind-mounted extensions, see below),
-# or the artifact channel to fetch for anything else ("stable"/"latest") -
-# no separate channel knob, one field decides both.
+# dev enables development tooling and Composer dev dependencies.
 ARG BUILD_TYPE=stable
 ARG ATTU_ARTIFACT_BASE_URL=https://packages.xffxe4.lol
 
@@ -229,23 +227,7 @@ RUN set -eu; \
         printf '%s %s\n' "$extension" "$(git -C "$extension" rev-parse HEAD)" >> $APP_HOME/source-revisions.txt; \
     done;
 
-# https://github.com/jhnhnck/mediawiki-extensions-Discord
-# always fetched, minisign-verified, and extracted from the signed artifact
-# server - no local/bind-mounted delivery path, dev included. channel is
-# "latest" for BUILD_TYPE=dev, "stable" otherwise - BUILD_TYPE itself keeps
-# its other meaning elsewhere in this file (dev tooling, composer --no-dev,
-# display_errors, Caddyfile.trees), this is just how it maps to a channel
-# for NovaDiscord specifically.
-RUN set -eu; \
-    if [ "${BUILD_TYPE:-}" = "dev" ]; then channel=latest; else channel="${BUILD_TYPE:-stable}"; fi; \
-    curl -fsSL -o /tmp/NovaDiscord.tar.zst "$ATTU_ARTIFACT_BASE_URL/NovaDiscord/NovaDiscord-${channel}.tar.zst"; \
-    curl -fsSL -o /tmp/NovaDiscord.tar.zst.minisig "$ATTU_ARTIFACT_BASE_URL/NovaDiscord/NovaDiscord-${channel}.tar.zst.minisig"; \
-    minisign -V -p $APP_HOME/config/keys/attu-artifacts.pub -m /tmp/NovaDiscord.tar.zst; \
-    printf 'NovaDiscord channel %s\n' "$channel" >> $APP_HOME/source-revisions.txt; \
-    sha256sum /tmp/NovaDiscord.tar.zst >> $APP_HOME/source-revisions.txt; \
-    mkdir -p NovaDiscord; \
-    tar --extract --zstd --file /tmp/NovaDiscord.tar.zst --directory NovaDiscord --strip-components=1; \
-    rm -f /tmp/NovaDiscord.tar.zst /tmp/NovaDiscord.tar.zst.minisig;
+# NovaDiscord temporarily disabled while the package service is unavailable.
 
 # AttuEditor disabled until its build output is ready
 # RUN set -eu; \

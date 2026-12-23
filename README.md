@@ -80,7 +80,7 @@ the override requires the locally retained images listed in the [phase-2 invento
 | database | ephemeral (loaded from backup SQL) | persistent volume |
 | redis | ephemeral | periodic save, persistent volume |
 | composer | includes dev dependencies | `--no-dev` |
-| NovaDiscord | signed `latest` artifact | signed `stable` artifact |
+| NovaDiscord | temporarily disabled | temporarily disabled |
 | backups | not mounted | `/srv/backups/attu-wiki` |
 | scheduled tasks | simulated (printed, not run) | active |
 
@@ -113,7 +113,7 @@ full reference: [notes/features/scheduled-tasks.md](notes/features/scheduled-tas
 | Cloudflare Turnstile | CAPTCHA for account creation |
 | ProtonMail | SMTP provider for wiki notifications |
 | discord.sh | formatted Discord webhook alerts for operational events |
-| NovaDiscord | custom MediaWiki extension for posting wiki activity to Discord |
+| NovaDiscord | temporarily disabled while the package service is unavailable |
 | cysystemd + pydantic | used by the error rate monitor to read and parse journald entries |
 
 ### custom namespaces
@@ -134,7 +134,7 @@ patches applied at build time to upstream code:
 
 Core and TemplateStyles both override the upstream development CodeSniffer pin before Composer resolves dependencies, including in `--no-dev` builds.
 
-the sidebar and invalid-title search fixes are upstream in 1.46.2. each image records resolved source revisions, patch hashes, Composer lock hashes, and the signed NovaDiscord artifact hash in `/app/source-revisions.txt`; reuse verified images for migration rather than rebuilding floating dependencies at cutover.
+the sidebar and invalid-title search fixes are upstream in 1.46.2. each image records resolved source revisions, patch hashes and Composer lock hashes in `/app/source-revisions.txt`; reuse verified images for migration rather than rebuilding floating dependencies at cutover.
 
 ## credits
 
