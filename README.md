@@ -128,9 +128,11 @@ patches applied at build time to upstream code:
 |---|---|
 | `listfiles-pagination-form.patch` | MediaWiki core (Special:ListFiles next-page) |
 | `listfiles-pagination-order.patch` | MediaWiki core (Special:ListFiles next-page) |
-| `mediawiki-composer-security.patch` | MediaWiki core (fixed Symfony YAML and PHP_CodeSniffer dependencies) |
+| `mediawiki-composer-security.patch` | MediaWiki core (updated Guzzle, JWT and Symfony YAML pins) |
 | `citizen-viewport.patch` | Citizen skin |
 | `drafts-edit-filter.patch` | Drafts (supported edit hook; preserves non-JavaScript drafts) |
+
+Core and TemplateStyles both override the upstream development CodeSniffer pin before Composer resolves dependencies, including in `--no-dev` builds.
 
 the sidebar and invalid-title search fixes are upstream in 1.46.2. each image records resolved source revisions, patch hashes, Composer lock hashes, and the signed NovaDiscord artifact hash in `/app/source-revisions.txt`; reuse verified images for migration rather than rebuilding floating dependencies at cutover.
 

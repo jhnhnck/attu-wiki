@@ -8,6 +8,7 @@ WORKDIR $APP_HOME/logs
 
 ARG MEDIAWIKI_VERSION='1.46.2'
 ARG MEDIAWIKI_BRANCH='REL1_46'
+ARG MW_CODESNIFFER_VERSION=51.0.2
 # BUILD_TYPE triples as: "dev" (local/bind-mounted extensions, see below),
 # or the artifact channel to fetch for anything else ("stable"/"latest") -
 # no separate channel knob, one field decides both.
@@ -160,6 +161,7 @@ RUN set -eu; \
     git apply $APP_HOME/patches/listfiles-pagination-order.patch; \
     git apply $APP_HOME/patches/mediawiki-composer-security.patch; \
     composer config --unset audit.block-insecure; \
+    composer require --no-update --dev "mediawiki/mediawiki-codesniffer:$MW_CODESNIFFER_VERSION"; \
     printf 'MediaWiki %s\n' "$(git rev-parse HEAD)" > $APP_HOME/source-revisions.txt; \
     git submodule status --recursive >> $APP_HOME/source-revisions.txt; \
     sha256sum $APP_HOME/patches/*.patch >> $APP_HOME/source-revisions.txt; \
@@ -192,7 +194,7 @@ COPY --chown=www-data:www-data ./config/keys/attu-artifacts.pub $APP_HOME/config
 RUN set -eu; \
     cd TemplateStyles; \
     composer config --unset audit.block-insecure; \
-    composer require --no-update --dev mediawiki/mediawiki-codesniffer:51.0.2; \
+    composer require --no-update --dev "mediawiki/mediawiki-codesniffer:$MW_CODESNIFFER_VERSION"; \
     composer update --no-dev; \
     composer check-platform-reqs --no-dev; \
     composer audit --no-dev; \

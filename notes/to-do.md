@@ -10,7 +10,6 @@ open work items for the Attu wiki repo, grouped by area; see [format](#format) f
 
 ### docker
 
-- :o: `medium priority` `low effort` TemplateStyles `composer install` bypasses security advisory block for `squizlabs/php_codesniffer 3.11.3` (advisory `PKSA-rdkp-vv9z-mjkg`) via `policy.advisories.block false`; revisit when a fixed `mediawiki/mediawiki-codesniffer` releases or TemplateStyles pins a safe version (`mediawiki.Dockerfile:173`)
 - :o: `medium priority` `high effort` project-root reorganization; see [`notes/plans/wiki-root-reorg.md`](plans/wiki-root-reorg.md) (post-migration)
 - :o: `low priority` `low effort` remove git objects/modules after NovaDiscord clone in prod build (`mediawiki.Dockerfile:199`)
 - :o: `low priority` `high effort` port doom-bot `deploy.py` pattern to wiki repo (version bump, tag, ff-merge dev → trunk, build, health-check, push, rollback)

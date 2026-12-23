@@ -1,22 +1,15 @@
-diff --git a/composer.json b/composer.json
-index 87531e5..5aba2c1 100644
 --- a/composer.json
 +++ b/composer.json
-@@ -51,7 +51,7 @@
- 		"ralouphie/getallheaders": "3.0.3",
- 		"symfony/polyfill-php84": "1.37.0",
+@@ -35,5 +35,5 @@
+ 		"ext-xmlreader": "*",
+-		"guzzlehttp/guzzle": "7.15.2",
++		"guzzlehttp/guzzle": "7.19.1",
+ 		"justinrainbow/json-schema": "5.3.4",
+-		"lcobucci/jwt": "5.6.0",
++		"lcobucci/jwt": "5.7.0",
+ 		"liuggio/statsd-php-client": "1.0.18",
+@@ -53,3 +53,3 @@
  		"symfony/polyfill-php85": "1.37.0",
 -		"symfony/yaml": "7.4.12",
-+		"symfony/yaml": "7.4.23",
++		"symfony/yaml": "7.4.27",
  		"wikimedia/assert": "0.5.1",
- 		"wikimedia/at-ease": "3.0.0",
- 		"wikimedia/base-convert": "2.0.2",
-@@ -96,7 +96,7 @@
- 		"ext-simplexml": "*",
- 		"giorgiosironi/eris": "^0.14.0",
- 		"hamcrest/hamcrest-php": "^2.0",
--		"mediawiki/mediawiki-codesniffer": "50.0.0",
-+		"mediawiki/mediawiki-codesniffer": "51.0.2",
- 		"mediawiki/mediawiki-phan-config": "0.20.0",
- 		"mediawiki/minus-x": "2.0.1",
- 		"nikic/php-parser": "^5.5.0",
