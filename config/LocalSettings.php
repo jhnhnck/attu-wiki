@@ -141,6 +141,10 @@ $wgBlockAllowsUTEdit = false;  // disable ban appeals
 # Development Mode Overrides
 $attuDevMode = !empty($_ENV['BUILD_TYPE']) && $_ENV['BUILD_TYPE'] == 'dev';
 
+if (($_ENV['ATTU_R2_ENABLED'] ?? '0') === '1') {
+    require __DIR__ . '/R2.php';
+}
+
 if ($attuDevMode) {
     $wgServer = 'https://dev.attuproject.org';
     $wgShowExceptionDetails = true;

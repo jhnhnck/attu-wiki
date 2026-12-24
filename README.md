@@ -42,6 +42,15 @@ TASKS_HEARTBEAT_KEY
 # database
 ATTU_DB_PASSWORD
 
+# R2 media
+ATTU_R2_ENABLED=0
+ATTU_R2_ENDPOINT
+ATTU_R2_BUCKET
+ATTU_R2_REGION
+ATTU_R2_PUBLIC_DOMAIN
+ATTU_R2_ACCESS_KEY_ID
+ATTU_R2_SECRET_ACCESS_KEY
+
 # proton (smtp)
 SMTP_USERNAME
 SMTP_PASSWORD
@@ -59,6 +68,43 @@ docker compose up -d --build
 ```
 
 `BUILD_TYPE` controls which compose file is symlinked and toggles dev-specific behavior in the Dockerfile and `LocalSettings.php`.
+
+### R2 media storage
+
+Set `ATTU_R2_ENABLED=1` only after migration. The default `0` keeps the local volume active. With R2 enabled, [Extension:AWS 0.15.0](https://github.com/edwardspec/mediawiki-aws-s3/tree/v0.15.0) stores production originals, revisions, thumbnails, deleted files and temporary uploads in `attucket`. Keep the old volume for rollback. The three Attu branding assets live under `assets/`. Caddy redirects existing public image and branding URLs. ResourceLoader, skins and extension assets stay with the wiki.
+
+Use the account S3 endpoint without a bucket suffix, region `auto`, bucket `attucket` and public domain `bucket.attuproject.org` without a scheme. Scope production credentials to object read/write and development credentials to object read only. Both environments share originals. Development disables uploads and generates disposable thumbnails in `images/r2-thumb/`. Clear this local cache when replacing the development database.
+
+Keep the Cloudflare rule blocking `/deleted/` and `/temp/` on the custom domain. Disable the public r2.dev URL and any alternate public routes to the bucket. R2 has no per-object ACL protection. Check both private paths return 403 and a known public object is accessible before opening traffic. Account for Cloudflare caching when replacing or deleting files. Purge stale cached URLs as needed.
+
+#### Production cutover
+
+1. Build the new scheduler and web images. Keep `ATTU_R2_ENABLED=0` for the transfer. The retained rehearsal images predate this change. Confirm the source volume is populated and back up the database and full volume together, including deleted files.
+2. Run the following from the production checkout using the newly built scheduler image. The source mount is read only. The default `plan` lists the bucket and compares existing files without writing. Check the totals and resolve unfamiliar paths or unexpected objects before proceeding.
+
+   ```sh
+   transfer_media() {
+       docker run --rm --env-file .env --user www-data \
+           --mount type=volume,src=attu-prod-images,dst=/app/mediawiki/images,readonly \
+           --entrypoint php attu-prod-scheduler /app/r2-media.php "$1"
+   }
+   transfer_media plan
+   ```
+
+3. Pause writes and background workers, let pending uploads finish, then run `transfer_media migrate` and `transfer_media verify`. Migration skips local caches, upload stash files and server metadata. It creates missing objects with a conditional write and compares downloaded bytes against local SHA-256 digests. It never overwrites or deletes a conflicting object. Verification must report zero missing and zero extra objects. The three assets count toward the total.
+4. Set `ATTU_R2_ENABLED=1` for the new containers. Recreate the wiki services with the verified images, clear stale rendered pages and check old links, thumbnails, a test upload, replacement, deletion and restoration. Confirm the next local backup restores correctly. Enable development separately with the read-only key and the same switch.
+5. Before resuming writes, rollback consists of restoring `ATTU_R2_ENABLED=0` and recreating the services with the original volume. After writes have resumed, first reconcile the current R2 contents with a matching database snapshot to avoid losing newer changes.
+
+The scheduler downloads originals, revisions, deleted files and branding assets to a private staging directory every three days. Allow space under `/srv/backups/attu-wiki` for both the download and the compressed archive. The job checks object sizes and ETags, validates the tar archive and publishes it with restricted permissions. It omits disposable thumbnails and temporary uploads.
+
+#### Offline test
+
+Run this against a freshly built scheduler image. It creates a disposable SQLite wiki and mock S3 server, with no host data volumes or credentials.
+
+```sh
+docker run --rm --network none --user root -v "$PWD/tests/r2:/fixture:ro" \
+    --entrypoint zsh attu-dev-scheduler /fixture/run.zsh
+```
 
 ### NovaWebhook releases
 
@@ -103,7 +149,7 @@ all tasks run via Supercronic in the scheduler container and route through `entr
 | every 2 min | `task:run-jobs` | drains MediaWiki job queue (3 parallel workers) |
 | every 15 min | `task:error-rate-monitor` | reads Caddy access logs from journald, alerts on >1.5% 5xx rate |
 | daily 18:00 | `backup:database` | MariaDB dump compressed with bzip2 |
-| every 3 days 18:00 | `backup:images` | tar archive of uploaded images (excludes thumbs) |
+| every 3 days 18:00 | `backup:images` | local media archive from the active storage backend |
 | 1st of month 20:00 | `chore:bundle-backups` | compacts daily SQL backups into monthly archives |
 | daily 00:30 | `chore:clean-upload-stash` | cleans abandoned upload stash files |
 | daily 20:00 | `chore:regenerate-sitemap` | regenerates XML sitemap |

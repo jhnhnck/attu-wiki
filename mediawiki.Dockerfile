@@ -81,6 +81,7 @@ RUN --mount=type=cache,sharing=locked,target=/var/lib/apt \
     --mount=type=cache,sharing=locked,target=/var/cache/apt \
     apt-get update; \
     apt-get install -y --no-install-recommends \
+        imagemagick \
         librsvg2-bin \
         libvips-tools \
         minisign \
@@ -158,9 +159,14 @@ RUN set -eu; \
     git apply $APP_HOME/patches/listfiles-pagination-form.patch; \
     git apply $APP_HOME/patches/listfiles-pagination-order.patch; \
     git apply $APP_HOME/patches/mediawiki-composer-security.patch; \
+    git clone --depth=1 --branch v0.15.0 https://github.com/edwardspec/mediawiki-aws-s3.git extensions/AWS; \
+    test "$(git -C extensions/AWS rev-parse HEAD)" = 80f1c7b60c0d2e4186370962147c7068fe790d59; \
+    printf '%s\n' '{"extra":{"merge-plugin":{"include":["extensions/AWS/composer.json"]}}}' > composer.local.json; \
     composer config --unset audit.block-insecure; \
     composer require --no-update --dev "mediawiki/mediawiki-codesniffer:$MW_CODESNIFFER_VERSION"; \
     printf 'MediaWiki %s\n' "$(git rev-parse HEAD)" > $APP_HOME/source-revisions.txt; \
+    printf 'AWS %s\n' "$(git -C extensions/AWS rev-parse HEAD)" >> $APP_HOME/source-revisions.txt; \
+    rm -rf extensions/AWS/.git; \
     git submodule status --recursive >> $APP_HOME/source-revisions.txt; \
     sha256sum $APP_HOME/patches/*.patch >> $APP_HOME/source-revisions.txt; \
     mkdir ./trash; \
@@ -171,6 +177,7 @@ RUN set -eu; \
         composer update; \
         rm -rf ./.git/objects ./.git/modules; \
     fi; \
+    composer show aws/aws-sdk-php --no-interaction > /dev/null; \
     composer check-platform-reqs; \
     composer audit --no-dev; \
     sha256sum composer.lock >> $APP_HOME/source-revisions.txt;
@@ -253,7 +260,7 @@ RUN --mount=type=bind,from=novawebhook,source=/app/verified/revision,target=/tmp
 
 # mediawiki assets and config
 COPY --chown=www-data:www-data ./files/assets/ $APP_HOME/mediawiki/resources/assets
-COPY --chown=www-data:www-data ./config/LocalSettings.php $APP_HOME/mediawiki/LocalSettings.php
+COPY --chown=www-data:www-data ./config/LocalSettings.php ./config/R2.php ./config/AttuDevMediaBackend.php $APP_HOME/mediawiki/
 
 # Dotfiles (mostly search engine stuff)
 COPY --chown=www-data:www-data ./files/dotfiles/ $APP_HOME/mediawiki
@@ -308,6 +315,7 @@ RUN --mount=type=cache,sharing=locked,target=/var/lib/apt \
 COPY --from=gobuilder /go/bin/supercronic /usr/bin/supercronic
 COPY --chown=doom:doom ./pyproject.toml ./uv.lock $USER_HOME/
 COPY --chown=doom:doom ./link_app/pyproject.toml $USER_HOME/link_app/pyproject.toml
+COPY --chmod=644 ./scripts/r2-media.php $APP_HOME/r2-media.php
 COPY --chown=doom:doom --chmod=770 ./scripts $USER_HOME/
 COPY --chown=doom:doom ./config/wiki.crontab $USER_HOME/wiki.crontab
 COPY --chown=doom:doom ./wiki $USER_HOME/wiki

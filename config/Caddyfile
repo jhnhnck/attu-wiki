@@ -91,6 +91,29 @@
 		file_server
 	}
 
+	@r2_images {
+		expression `"{$ATTU_R2_ENABLED:0}" == "1"`
+		path /images/*
+		not path /images/deleted/* /images/temp/* /images/r2-thumb/*
+	}
+	handle @r2_images {
+		route {
+			uri strip_prefix /images
+			redir https://{$ATTU_R2_PUBLIC_DOMAIN:bucket.attuproject.org}{uri} 302
+		}
+	}
+
+	@r2_assets {
+		expression `"{$ATTU_R2_ENABLED:0}" == "1"`
+		path /resources/assets/attu-olive.svg /resources/assets/attu-wordmark.svg /resources/assets/favicon.ico /favicon.ico
+	}
+	handle @r2_assets {
+		route {
+			uri strip_prefix /resources/assets
+			redir https://{$ATTU_R2_PUBLIC_DOMAIN:bucket.attuproject.org}/assets{uri} 302
+		}
+	}
+
 	rewrite /favicon.ico /resources/assets/favicon.ico
 	@img_paths path /images/* /resources/assets/
 

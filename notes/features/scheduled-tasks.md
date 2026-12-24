@@ -7,7 +7,7 @@ scheduled-task catalog for the wiki: every task runs via Supercronic in the `sch
 | `task:run-jobs` | every 2 min | `php maintenance/run.php runJobs` (3× parallel) | drains MediaWiki Redis job queue; 300s max per worker, 300M memory limit |
 | `task:error-rate-monitor` | every 15 min | `tasks/attu_error_rate.py` | reads Caddy access logs from journald; alerts Discord on >1.5% 5xx rate (min 10 errors) |
 | `backup:database` | daily 18:00 | `backups/wiki_database_backup.zsh` | `mariadb-dump` piped to bzip2; validates result ≥10KB |
-| `backup:images` | every 3 days 18:00 | `backups/wiki_images_backup.zsh` | tar of uploads dir; excludes `thumb/` and `deleted/`; only files modified in last 3 days |
+| `backup:images` | every 3 days 18:00 | `backups/wiki_images_backup.zsh` | [R2 mode](../../README.md#r2-media-storage) archives originals, revisions, deleted files and assets locally. Local mode archives uploads after recent changes and skips thumbs and deleted files. |
 | `chore:bundle-backups` | 1st of month 20:00 | `chores/bundle_db_backups.zsh` | decompresses and re-bundles daily SQL backups from prior month into one `tar.bz2` |
 | `chore:clean-upload-stash` | daily 00:30 | `php maintenance/run.php cleanupUploadStash` | removes abandoned upload stash files |
 | `chore:regenerate-sitemap` | daily 20:00 | `php maintenance/run.php generateSitemap` | writes XML sitemaps to `/app/mediawiki/sitemap/`; skips redirects |
@@ -98,5 +98,5 @@ use `send_success` only for tasks where completion is worth pinging BetterStack 
 ## metadata
 
 ```yaml
-last_updated: 24 May 2026
+last_updated: 24 Dec 2026
 ```
