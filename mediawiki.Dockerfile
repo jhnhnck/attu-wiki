@@ -108,7 +108,7 @@ RUN --mount=type=cache,sharing=locked,target=/var/lib/apt \
         luasandbox \
         mysqli \
         pcntl \
-        redis \
+        redis-6.3.0 \
         sockets \
         wikidiff2 \
         zip;
