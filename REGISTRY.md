@@ -1,27 +1,37 @@
 # MediaWiki 1.46 rollout through GitLab
 
-## Build once
+## Rolling releases
 
-Enable the project container registry and protect `dev`. Use a Docker-in-Docker runner tagged `docker` on the servers' architecture. Its build containers need access to the GitLab package API for signed NovaWebhook 4.x releases and to upstream dependencies. Keep server credentials and database dumps off the runner.
+Enable the project container registry and protect Git tag patterns `*-dev` and `*-prod`. Restrict production tags to release maintainers. Use a Docker-in-Docker runner tagged `docker` on the servers' architecture with access to the GitLab package API and upstream dependencies. Keep host credentials and database dumps off the runner.
 
-Push the reviewed commit to protected `dev` or run its pipeline in GitLab. The [images job](.gitlab-ci.yml) builds web, scheduler and links together, checks the images and exercises R2 against a disposable mock. Only push and web pipelines on protected `dev` or protected numeric tags such as `1.2.3` publish. Other builds only test. Each build resolves the current stable NovaWebhook 4.x.
+The wiki release number tracks the MediaWiki branch (46 for REL1_46) with its own minor and patch numbers. For example, the first deployment of MediaWiki 1.46.2 can be wiki release 46.0.0.
 
-Download the successful job's `release.env` and `source-revisions.txt`. Retain them with the release and keep its registry tags available for rollback. Reuse that exact artifact for production. A new tag pipeline builds another candidate that needs its own rehearsal.
+| Protected Git tag | Exact image tag | Latest patch | Latest minor and patch |
+|---|---|---|---|
+| `46.0.0-dev` | `46.0.0-dev` | `46.0-dev` | `46-dev` |
+| `46.0.0-prod` | `46.0.0-prod` | `46.0-prod` | `46-prod` |
+
+1. Push a new dev tag on the reviewed commit. The [images job](.gitlab-ci.yml) builds web, scheduler and links, resolves the latest stable NovaWebhook 4.x and runs the offline R2 tests. Wait for the entire job to pass before pulling. Registry updates across images are sequential.
+2. Rehearse on dev. Check the version and revision of the images you actually ran before promotion.
+3. Push the corresponding production tag on the **same commit**. CI pulls the exact dev version, checks its revision, reruns tests and publishes the production tags. Keep the dev images until promotion completes. Use a new patch number for a fresh build.
+
+Only protected version-tag push and web pipelines publish. Branches and merge requests run the build and checks. Older releases can update their minor line without moving a newer major alias backward. GitLab retains source-revisions.txt for inspection.
 
 ## Prepare the hosts
 
-Work from the server checkout matching `RELEASE_SHA` in the artifact. Save the previous release file and image IDs first. Put `release.env` beside the host's private `.env`. Use Compose v2 with `!reset` support. Authenticate with a read_registry deploy token if pulls require login. Use the registry host from WEB_IMAGE.
+Use Compose v2 with `!reset` support and the matching host configuration. Save the previous image versions and configuration for rollback. The wrapper selects the environment suffix. The default repository is `registry.auroch-vector.ts.net/jhn/attu-project-wiki`. Set `IMAGE_REPOSITORY` in the host's `.env` if GitLab reports a different CI_REGISTRY_IMAGE. Set `WIKI_VERSION=46.0` to follow just that minor line or `WIKI_VERSION=46.0.0` to select one release. Leave it unset for the rolling 46 series. Authenticate with a read_registry deploy token if needed.
 
 ```sh
-git rev-parse HEAD
-grep '^RELEASE_SHA=' release.env
 docker login registry.auroch-vector.ts.net
 wiki_release() { sh build/release-compose.sh dev "$@"; }
 wiki_release config --images
 wiki_release pull mediawiki job-update scheduler link_app
+for image in $(wiki_release config --images | grep -E '/(web|scheduler|links):' | sort -u); do
+    docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.version"}} {{index .Config.Labels "org.opencontainers.image.revision"}}' "$image"
+done
 ```
 
-Use the wrapper for subsequent releases too. It selects the host files explicitly, keeps rehearsal settings on dev, and applies [the registry overlay](docker-compose.release.yml) last. Plain Compose may select older local images. MariaDB and Redis keep their separate images and volumes.
+Confirm all three versions and revisions agree. Repeat the pull after a successful pipeline if they differ. Always pull before updating. Compose uses the local copies during startup so the migration and web service use the images just reviewed. The wrapper preserves the dev rehearsal overrides. MariaDB and Redis keep their separate images and volumes.
 
 ## Seed R2 before starting dev
 
@@ -29,7 +39,7 @@ On the production host, use the production read/write key and keep `ATTU_R2_ENAB
 
 ```sh
 docker volume inspect attu-prod-images
-SCHEDULER_IMAGE=$(sed -n 's/^SCHEDULER_IMAGE=//p' release.env)
+SCHEDULER_IMAGE=$(sh build/release-compose.sh dev config --images | grep '/scheduler:' | sort -u)
 docker pull "$SCHEDULER_IMAGE"
 ```
 
@@ -54,6 +64,6 @@ Check the update and module imports, Main Page, Special:Version, login, file his
 
 ## Promote after dev passes
 
-Use the same release file and checkout on production. Define `wiki_release() { sh build/release-compose.sh prod "$@"; }` and repeat the image listing and pull. Close traffic, drain writes, stop workers and take fresh database, media and Redis snapshots. With R2 still off, repeat plan, migrate and verify. Resolve all differences before switching. Set `ATTU_R2_ENABLED=1` with the production key and repeat the update and startup commands above. Check production health, cache refresh, upload, replacement, deletion, restoration and a local backup restore before reopening.
+Wait for the matching production tag pipeline to pass and confirm the production checkout has the reviewed configuration. Define `wiki_release() { sh build/release-compose.sh prod "$@"; }` and repeat the image listing and pull. Close traffic, drain writes, stop workers and take fresh database, media and Redis snapshots. With R2 still off, repeat plan, migrate and verify. Resolve all differences before switching. Set `ATTU_R2_ENABLED=1` with the production key and repeat the update and startup commands above. Check production health, cache refresh, upload, replacement, deletion, restoration and a local backup restore before reopening.
 
-If the upgrade fails, keep traffic closed. Restore the previous checkout, images, environment, matching database, Redis and media snapshots before restarting. After new writes, reconcile them first. An image downgrade alone cannot undo schema or storage changes.
+If the upgrade fails, keep traffic closed. Restore the previous checkout, exact image tags, environment, matching database, Redis and media snapshots before restarting. After new writes, reconcile them first. An image downgrade alone cannot undo schema or storage changes.

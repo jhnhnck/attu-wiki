@@ -2,17 +2,17 @@
 services:
     link_app:
         build: !reset null
-        image: ${LINKS_IMAGE:?supply release.env}
+        image: ${IMAGE_REPOSITORY:-registry.auroch-vector.ts.net/jhn/attu-project-wiki}/links:${WIKI_VERSION:-46}-${WIKI_CHANNEL:?use build/release-compose.sh}
         pull_policy: missing
     job-update:
         build: !reset null
-        image: ${SCHEDULER_IMAGE:?supply release.env}
+        image: ${IMAGE_REPOSITORY:-registry.auroch-vector.ts.net/jhn/attu-project-wiki}/scheduler:${WIKI_VERSION:-46}-${WIKI_CHANNEL:?use build/release-compose.sh}
         pull_policy: missing
     mediawiki:
         build: !reset null
-        image: ${WEB_IMAGE:?supply release.env}
+        image: ${IMAGE_REPOSITORY:-registry.auroch-vector.ts.net/jhn/attu-project-wiki}/web:${WIKI_VERSION:-46}-${WIKI_CHANNEL:?use build/release-compose.sh}
         pull_policy: missing
     scheduler:
         build: !reset null
-        image: ${SCHEDULER_IMAGE:?supply release.env}
+        image: ${IMAGE_REPOSITORY:-registry.auroch-vector.ts.net/jhn/attu-project-wiki}/scheduler:${WIKI_VERSION:-46}-${WIKI_CHANNEL:?use build/release-compose.sh}
         pull_policy: missing

@@ -1,3 +1,7 @@
+variable "WIKI_VERSION" {
+  default = "local"
+}
+
 variable "CI_COMMIT_SHA" {
   default = "local"
 }
@@ -10,6 +14,7 @@ target "base" {
   context = "."
   labels = {
     "org.opencontainers.image.revision" = CI_COMMIT_SHA
+    "org.opencontainers.image.version" = WIKI_VERSION
   }
 }
 

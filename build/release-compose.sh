@@ -11,5 +11,5 @@ case "$environment" in
     prod) set -- -f docker-compose.prod.yml "$@" ;;
     *) echo "usage: sh build/release-compose.sh dev|prod COMPOSE_COMMAND ..." >&2; exit 2 ;;
 esac
-unset WEB_IMAGE SCHEDULER_IMAGE LINKS_IMAGE
-exec docker compose --env-file .env --env-file release.env "$@"
+export WIKI_CHANNEL=$environment
+exec docker compose --env-file .env "$@"
