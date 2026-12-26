@@ -13,10 +13,6 @@ ARG MW_CODESNIFFER_VERSION=51.0.2
 ARG BUILD_TYPE=stable
 ARG ATTU_ARTIFACT_BASE_URL=https://packages.xffxe4.lol
 
-# stray executables
-# required by EasyTimeline extension
-COPY ./files/ploticus /usr/bin/ploticus
-
 # container packages
 RUN --mount=type=cache,sharing=locked,target=/var/lib/apt \
     --mount=type=cache,sharing=locked,target=/var/cache/apt \
@@ -81,7 +77,9 @@ RUN --mount=type=cache,sharing=locked,target=/var/lib/apt \
     --mount=type=cache,sharing=locked,target=/var/cache/apt \
     apt-get update; \
     apt-get install -y --no-install-recommends \
+        fonts-freefont-ttf \
         imagemagick \
+        ploticus \
         librsvg2-bin \
         libvips-tools \
         minisign \
@@ -259,11 +257,9 @@ RUN --mount=type=bind,from=novawebhook,source=/app/verified/revision,target=/tmp
 #     rm -f /tmp/AttuEditor.tar.zst /tmp/AttuEditor.tar.zst.minisig;
 
 # mediawiki assets and config
-COPY --chown=www-data:www-data ./files/assets/ $APP_HOME/mediawiki/resources/assets
+COPY --chown=www-data:www-data ./config/assets/ $APP_HOME/mediawiki/resources/assets
 COPY --chown=www-data:www-data ./config/LocalSettings.php ./config/R2.php ./config/AttuDevMediaBackend.php $APP_HOME/mediawiki/
 
-# Dotfiles (mostly search engine stuff)
-COPY --chown=www-data:www-data ./files/dotfiles/ $APP_HOME/mediawiki
 COPY --chown=www-data:www-data ./config/robots.txt $APP_HOME/mediawiki
 
 # Main image

@@ -1,0 +1,18 @@
+# apply last, after the host's base file and any rehearsal settings
+services:
+    link_app:
+        build: !reset null
+        image: ${LINKS_IMAGE:?supply release.env}
+        pull_policy: missing
+    job-update:
+        build: !reset null
+        image: ${SCHEDULER_IMAGE:?supply release.env}
+        pull_policy: missing
+    mediawiki:
+        build: !reset null
+        image: ${WEB_IMAGE:?supply release.env}
+        pull_policy: missing
+    scheduler:
+        build: !reset null
+        image: ${SCHEDULER_IMAGE:?supply release.env}
+        pull_policy: missing

@@ -42,6 +42,12 @@
 
 	encode zstd br gzip
 
+	@site_files path /BingSiteAuth.xml /google*.html /doom-bot.html /.well-known/security.txt /.well-known/attu-status-bot/access.txt
+	handle @site_files {
+		root * /app/site-files
+		file_server
+	}
+
 	@denied_files path \
  */.ht* \
  */.git* \

@@ -48,3 +48,7 @@ devel/
 
 ### Notes ###
 notes/plans/
+/release.env
+/release.env.tmp
+/source-revisions.txt
+/scheduler-revisions.txt

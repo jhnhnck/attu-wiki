@@ -112,6 +112,9 @@ services:
         ports:
             - 127.0.1.5:8080:8080
         restart: always
+        volumes:
+            - ./files/dotfiles:/app/site-files:ro
+            - ./config/Caddyfile.trees:/etc/frankenphp/Caddyfile.trees:ro
         volumes_from:
             - job-update
     redis:

@@ -2,6 +2,8 @@
 
 scripts, configs, and other bits that run the [Attu Project](https://attuproject.org) wiki on Docker. image builds target MediaWiki 1.46.2; migration and deployment status live in the [upgrade plan](.claude/plans/mediawiki-1-46/plan.md).
 
+For a GitLab build and a dev rehearsal against production R2 assets, follow the [registry rollout](REGISTRY.md).
+
 ## architecture
 
 the wiki runs as a multi-container Docker Compose application:
@@ -86,7 +88,7 @@ Keep the Cloudflare rule blocking `/deleted/` and `/temp/` on the custom domain.
    transfer_media() {
        docker run --rm --env-file .env --user www-data \
            --mount type=volume,src=attu-prod-images,dst=/app/mediawiki/images,readonly \
-           --entrypoint php attu-prod-scheduler /app/r2-media.php "$1"
+           --entrypoint php "${SCHEDULER_IMAGE:-attu-prod-scheduler}" /app/r2-media.php "$1"
    }
    transfer_media plan
    ```
