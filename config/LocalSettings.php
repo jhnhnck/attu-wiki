@@ -282,6 +282,11 @@ $wgShortDescriptionExtendOpenSearchXml = true;
 $wgCitizenSearchDescriptionSource = 'wikidata';
 
 wfLoadExtension('PageImages');
+if (is_file(__DIR__ . '/extensions/NovaEmbed/extension.json')) {
+    wfLoadExtension('NovaEmbed');
+    $wgPageImagesOpenGraph = false;
+}
+
 wfLoadExtension('TextExtracts');
 wfLoadExtension('CategoryTree');
 wfLoadExtension('Drafts');
