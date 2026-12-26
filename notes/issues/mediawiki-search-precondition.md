@@ -53,7 +53,6 @@ the 1.44 build carried `patches/search-skip-invalid-title.patch`. in 1.46.2, `in
 ## see also
 
 - [drafts-stash-not-the-cause.md](drafts-stash-not-the-cause.md) - other upstream MediaWiki 1.44 issue captured here
-- [1.46 compatibility evidence](../../.claude/plans/mediawiki-1-46/compatibility.md) - patch retirement and regression checks
 
 ---
 

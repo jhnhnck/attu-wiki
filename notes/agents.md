@@ -2,7 +2,7 @@ project reference guide for the Attu Project wiki repo: rules, architecture, con
 
 ## overview
 
-self-hosted wiki for the [Attu Project](https://attuproject.org), running on Docker via FrankenPHP (Caddy + PHP 8.4). image builds target MediaWiki 1.46.2; the [upgrade plan](../.claude/plans/mediawiki-1-46/plan.md) records migration and deployment separately. multi-container Compose stack: `mediawiki`, `database` (MariaDB 12), `redis`, `scheduler` (Supercronic), `job-update` init container, and independent `link_app` shortener. all containers log to journald.
+self-hosted wiki for the [Attu Project](https://attuproject.org), running on Docker via FrankenPHP (Caddy + PHP 8.4). image builds target MediaWiki 1.46.2. multi-container Compose stack: `mediawiki`, `database` (MariaDB 12), `redis`, `scheduler` (Supercronic), `job-update` init container, and independent `link_app` shortener. all containers log to journald.
 
 the shortener runs from `link_app/` with read-only TOML configuration and no database/wiki dependency. host Caddy proxies to production `127.0.1.4:8080`; development publishes `127.0.1.5:8081`. see [shortener setup and host Caddy spec](../link_app/README.md). YOURLS is removed from Compose; stored data stays intact, and production shutdown is operator-owned. migration dumps now contain only `attu_wiki` and use `attu-wiki-only-prod.sql.gz` to avoid reusing legacy multi-database dumps.
 
@@ -53,7 +53,7 @@ the shortener runs from `link_app/` with read-only TOML configuration and no dat
 
 `$attuDevMode` in `LocalSettings.php`: `true` when `BUILD_TYPE=dev`; enables debug logging, disables email, switches webhook to alt URL.
 
-the 1.46 dev rehearsal additionally selects `docker-compose.upgrade-dev.yml` through local `.env` `COMPOSE_FILE`. it uses retained `1.46.2-r2` images with build directives removed and `MW_CONFIG_FILE=/app/mediawiki/LocalSettings.rehearsal.php`, inherited through the init container's mounts. this disables mail/Discord/Pingback and external Commons requests; script notification credentials are cleared. see the [phase-2 record](../.claude/plans/mediawiki-1-46/rehearsal.md) before changing images or removing the override. private snapshots and browser/session evidence live under ignored `.local/mediawiki-1-46/`.
+the 1.46 dev rehearsal additionally selects `docker-compose.upgrade-dev.yml` through local `.env` `COMPOSE_FILE`. it uses retained `1.46.2-r2` images with build directives removed and `MW_CONFIG_FILE=/app/mediawiki/LocalSettings.rehearsal.php`, inherited through the init container's mounts. this disables mail/Discord/Pingback and external Commons requests; script notification credentials are cleared. see the [registry rollout](../REGISTRY.md) before changing images or removing the override. private snapshots and browser/session evidence live under ignored `.local/mediawiki-1-46/`.
 
 ## conventions: shell (zsh)
 

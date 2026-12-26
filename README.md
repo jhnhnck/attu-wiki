@@ -1,6 +1,6 @@
 # Attu Project Wiki
 
-scripts, configs, and other bits that run the [Attu Project](https://attuproject.org) wiki on Docker. image builds target MediaWiki 1.46.2; migration and deployment status live in the [upgrade plan](.claude/plans/mediawiki-1-46/plan.md).
+scripts, configs, and other bits that run the [Attu Project](https://attuproject.org) wiki on Docker. image builds target MediaWiki 1.46.2.
 
 For a GitLab build and a dev rehearsal against production R2 assets, follow the [registry rollout](REGISTRY.md).
 
@@ -126,7 +126,7 @@ the upgraded dev checkout selects `docker-compose.dev.yml:docker-compose.upgrade
 docker compose -f docker-compose.dev.yml -f docker-compose.upgrade-dev.yml up -d --no-build
 ```
 
-the override requires the locally retained images listed in the [phase-2 inventory](.claude/plans/mediawiki-1-46/candidate-images-phase2.json). `mediawiki.compat.Dockerfile` derives them from the exact phase-1 candidates and applies only the Drafts hook patch; use `CANDIDATE_IMAGE` and `RUNTIME_USER=doom` for scheduler images. the normal Dockerfile also applies that patch for future builds, whose moving inputs must be verified again. production uses its separate Compose file and has not been upgraded by these commands. snapshot data, credentials, browser sessions and private test output stay under ignored `.local/mediawiki-1-46/`.
+the override requires the locally retained images named in [the rehearsal override](docker-compose.upgrade-dev.yml). `mediawiki.compat.Dockerfile` derives them from the exact phase-1 candidates and applies only the Drafts hook patch; use `CANDIDATE_IMAGE` and `RUNTIME_USER=doom` for scheduler images. the normal Dockerfile also applies that patch for future builds, whose moving inputs must be verified again. production uses its separate Compose file and has not been upgraded by these commands. snapshot data, credentials, browser sessions and private test output stay under ignored `.local/mediawiki-1-46/`.
 
 ### dev vs prod
 
