@@ -43,6 +43,7 @@ cp /tmp/mock/7%2F70%2FExample.png images/7/70/Example.png
 print -rn old >images/archive/7/70/Old.png
 print -rn deleted >images/deleted/a/b/c/File
 print -rn private >images/temp/Stash
+print -rn checksums >images/load_modules.sha256
 thumbnail=(/tmp/mock/thumb%2F7%2F70%2FExample.png%2F*.png)
 cp "$thumbnail[1]" "images/thumb/7/70/Example.png/${thumbnail[1]##*%2F}"
 php /app/r2-media.php plan
@@ -55,6 +56,7 @@ print -rn conflict >images/7/70/Example.png
 if php /app/r2-media.php migrate; then exit 1; fi
 cmp /tmp/mock/7%2F70%2FExample.png /tmp/original.png
 [[ ! -e /tmp/mock/temp%2FStash ]]
+[[ ! -e /tmp/mock/load_modules.sha256 ]]
 
 export ATTU_R2_ENABLED=1
 sudo --preserve-env -u doom -- zsh /doom/backups/wiki_images_backup.zsh
