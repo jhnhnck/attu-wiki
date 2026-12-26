@@ -8,7 +8,7 @@ Read [notes/agents.md](notes/agents.md) for architecture, operational constraint
 
 - no push or production deployment without an explicit request
 - no Discord interactions without an explicit request
-- never commit secrets or copy credentials into instructions; `.env` and bot credentials stay local
+- keep sensitive information out of Git and all plan files, including ignored local plans, logs and attachments. Never put credentials, tokens, personal data or raw production dumps in files for staging, commit messages or planning notes. Use placeholders and sanitized examples. Keep `.env` and bot credentials local.
 - commit completed task changes at logical boundaries without asking for commit, staging, message, or grouping approval; preserve unrelated edits
 - use the global `commit-style` skill and [local message conventions](notes/style/commit_style.md); keep unrelated linting and formatting separate
 - ordinary interactive work may use the current checkout; the worktree requirement below applies to background jobs
@@ -49,9 +49,9 @@ The `wiki` command is installed on the host PATH from the sibling `../wiki-scrip
 
 ## plans and reference notes
 
-The canonical directory for new multi-phase plans is `.claude/plans/<slug>/`, shared with the existing Claude workflow. Keep `plan.md`, `pre-mortem.md`, `log.md`, and `bugs.md` together. Resume existing plans in place without duplicating or renaming them.
+Keep plans local and never force-add them to Git. The ignored directory for new multi-phase plans is `.claude/plans/<slug>/`, shared with the existing Claude workflow. Keep `plan.md`, `pre-mortem.md`, `log.md`, and `bugs.md` together. Resume existing plans in place without duplicating or renaming them.
 
-Existing plan slugs are `acme-sh-migration`, `frankenphp-h2c-panic`, and `wiki-modules-autoload`. Their recorded status is evidence to inspect, not permission to execute deployment steps. Keep verified, committed, merged, and deployed states distinct; require actual output or operator confirmation for remote checks.
+Plan status does not authorize deployment. Keep verified, committed, merged, and deployed states distinct; require actual output or operator confirmation for remote checks.
 
 `notes/plans/wiki-root-reorg.md` is a legacy local plan in an ignored directory; preserve it in place. New plans use the canonical directory above. The backlog remains [notes/to-do.md](notes/to-do.md).
 

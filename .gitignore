@@ -41,6 +41,8 @@ sitemap/
 docker-compose.yml
 devel/
 .claude/worktrees/
+/.claude/plans/
+/.claude/settings.local.json
 .playwright-mcp/
 
 ### Notes ###
