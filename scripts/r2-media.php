@@ -33,10 +33,11 @@ function localFiles(string $root): Generator {
             throw new RuntimeException("Unexpected file type: $key");
         }
         if (preg_match('~(^|/)\.|^(temp|lockdir|r2-thumb|folk-vending-cucumber)/~', $key)
+            || preg_match('~^upload/[0-9]+\.png\z~', $key)
             || in_array($key, ['README', 'load_modules.sha256'], true) || basename($key) === 'index.html') {
             continue;
         }
-        if (!preg_match('~^(?:[a-f0-9]/[a-f0-9]{2}/|(?:thumb|archive|deleted|transcoded)/)~', $key)) {
+        if (!preg_match('~^(?:[a-f0-9]/[a-f0-9]{2}/|(?:thumb|archive|deleted|transcoded)/|timeline/[a-z0-9]{31}\.(?:png|svg|map)\z)~', $key)) {
             throw new RuntimeException("Review unrecognized image path before migration: $key");
         }
         yield $key => $file->getPathname();

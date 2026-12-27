@@ -93,7 +93,7 @@ Keep the Cloudflare rule blocking `/deleted/` and `/temp/` on the custom domain.
    transfer_media plan
    ```
 
-3. Pause writes and background workers, let pending uploads finish, then run `transfer_media migrate` and `transfer_media verify`. Migration skips local caches, upload stash files and server metadata. It creates missing objects with a conditional write and compares downloaded bytes against local SHA-256 digests. It never overwrites or deletes a conflicting object. Verification must report zero missing and zero extra objects. The three assets count toward the total.
+3. Pause writes and background workers, let pending uploads finish, then run `transfer_media migrate` and `transfer_media verify`. Migration preserves EasyTimeline PNG, SVG and map files. It skips numbered maintenance import files such as `upload/24.png`, local caches, upload stash files and server metadata. It creates missing objects with a conditional write and compares downloaded bytes against local SHA-256 digests. It never overwrites or deletes a conflicting object. Verification must report zero missing and zero extra objects. The three assets count toward the total.
 4. Set `ATTU_R2_ENABLED=1` for the new containers. Recreate the wiki services with the verified images, clear stale rendered pages and check old links, thumbnails, a test upload, replacement, deletion and restoration. Confirm the next local backup restores correctly. Enable development separately with the read-only key and the same switch.
 5. Before resuming writes, rollback consists of restoring `ATTU_R2_ENABLED=0` and recreating the services with the original volume. After writes have resumed, first reconcile the current R2 contents with a matching database snapshot to avoid losing newer changes.
 

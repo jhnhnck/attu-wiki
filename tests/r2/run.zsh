@@ -38,12 +38,16 @@ run_maintenance eval <<< 'require "/fixture/check.php";' > /tmp/result
 cat /tmp/result
 grep -q 'media check passed' /tmp/result
 identify /tmp/mock/thumb%2F7%2F70%2FExample.png%2F*.png
-mkdir -p images/{7/70,archive/7/70,deleted/a/b/c,temp,thumb/7/70/Example.png}
+mkdir -p images/{7/70,archive/7/70,deleted/a/b/c,temp,timeline,upload,thumb/7/70/Example.png}
 cp /tmp/mock/7%2F70%2FExample.png images/7/70/Example.png
 print -rn old >images/archive/7/70/Old.png
 print -rn deleted >images/deleted/a/b/c/File
 print -rn private >images/temp/Stash
 print -rn checksums >images/load_modules.sha256
+print -rn staging >images/upload/24.png
+for suffix in png svg map; do
+    print -rn "$suffix" >"images/timeline/028ft0nxhvbka0pc7od61lfmoqbemy2.$suffix"
+done
 thumbnail=(/tmp/mock/thumb%2F7%2F70%2FExample.png%2F*.png)
 cp "$thumbnail[1]" "images/thumb/7/70/Example.png/${thumbnail[1]##*%2F}"
 php /app/r2-media.php plan
@@ -57,11 +61,13 @@ if php /app/r2-media.php migrate; then exit 1; fi
 cmp /tmp/mock/7%2F70%2FExample.png /tmp/original.png
 [[ ! -e /tmp/mock/temp%2FStash ]]
 [[ ! -e /tmp/mock/load_modules.sha256 ]]
+[[ ! -e /tmp/mock/upload%2F24.png ]]
 
 export ATTU_R2_ENABLED=1
 sudo --preserve-env -u doom -- zsh /doom/backups/wiki_images_backup.zsh
 mkdir /tmp/restored
 tar -xjf /app/backups/attu-images-backup_*.tar.bz2 -C /tmp/restored
+diff -r images/timeline /tmp/restored/images/timeline
 diff -r images/archive /tmp/restored/images/archive
 diff -r images/deleted /tmp/restored/images/deleted
 [[ ! -e /tmp/restored/images/thumb && ! -e /tmp/restored/images/temp ]]
