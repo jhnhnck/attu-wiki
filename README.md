@@ -62,7 +62,7 @@ TURNSTILE_SITE_KEY
 TURNSTILE_SECRET_KEY
 ```
 
-### building
+### Local builds from a checkout
 
 ```bash
 BUILD_TYPE='dev' ln -s docker-compose.${BUILD_TYPE}.yml docker-compose.yml
@@ -81,8 +81,8 @@ Keep the Cloudflare rule blocking `/deleted/` and `/temp/` on the custom domain.
 
 #### Production cutover
 
-1. Build the new scheduler and web images. Keep `ATTU_R2_ENABLED=0` for the transfer. The retained rehearsal images predate this change. Confirm the source volume is populated and back up the database and full volume together, including deleted files.
-2. Run the following from the production checkout using the newly built scheduler image. The source mount is read only. The default `plan` lists the bucket and compares existing files without writing. Check the totals and resolve unfamiliar paths or unexpected objects before proceeding.
+1. Pull the scheduler and web images or build them locally. Keep `ATTU_R2_ENABLED=0` for the transfer. The retained rehearsal images predate this change. Confirm the source volume is populated and back up the database and full volume together, including deleted files.
+2. Run the following from the production deployment directory using the selected scheduler image. The source mount is read only. The default `plan` lists the bucket and compares existing files without writing. Check the totals and resolve unfamiliar paths or unexpected objects before proceeding.
 
    ```sh
    transfer_media() {
@@ -120,7 +120,7 @@ For rollback, save `/app/NovaWebhook.pin.json` from a known good image. Pass its
 
 ### 1.46 development rehearsal
 
-the upgraded dev checkout selects `docker-compose.dev.yml:docker-compose.upgrade-dev.yml` through `COMPOSE_FILE` in its local `.env`. the override uses the retained `1.46.2-r2` images, removes build directives, and loads `config/LocalSettings.rehearsal.php` in web, init and scheduler containers. mail, Discord and script notification credentials are disabled. ordinary dev jobs still run; other scheduled tasks retain their usual simulation behavior.
+For the legacy local rehearsal only, the dev checkout selects `docker-compose.dev.yml:docker-compose.upgrade-dev.yml` through `COMPOSE_FILE` in its local `.env`. the override uses the retained `1.46.2-r2` images, removes build directives, and loads `config/LocalSettings.rehearsal.php` in web, init and scheduler containers. mail, Discord and script notification credentials are disabled. ordinary dev jobs still run; other scheduled tasks retain their usual simulation behavior.
 
 ```bash
 docker compose -f docker-compose.dev.yml -f docker-compose.upgrade-dev.yml up -d --no-build

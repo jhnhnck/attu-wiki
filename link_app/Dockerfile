@@ -13,7 +13,7 @@ COPY link_app/pyproject.toml ./link_app/pyproject.toml
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-dev --package attu-links
 
-COPY --chmod=644 link_app/main.py ./link_app/main.py
+COPY --chmod=644 link_app/main.py link_app/links.toml ./link_app/
 COPY LICENSE.md ./LICENSE.md
 USER links
 

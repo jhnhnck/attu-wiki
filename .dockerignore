@@ -12,6 +12,7 @@
 !config/wiki.crontab
 !link_app/Dockerfile
 !link_app/main.py
+!link_app/links.toml
 !link_app/pyproject.toml
 !patches/*.patch
 !scripts/**

@@ -5,11 +5,8 @@ set -eu
 cd "$(dirname "$0")/.."
 environment=${1:-}
 [ "$#" -gt 0 ] && shift
-set -- -f docker-compose.release.yml "$@"
 case "$environment" in
-    dev) set -- -f docker-compose.dev.yml -f docker-compose.upgrade-dev.yml "$@" ;;
-    prod) set -- -f docker-compose.prod.yml "$@" ;;
+    dev|prod) ;;
     *) echo "usage: sh build/release-compose.sh dev|prod COMPOSE_COMMAND ..." >&2; exit 2 ;;
 esac
-export WIKI_CHANNEL=$environment
-exec docker compose --env-file .env "$@"
+exec docker compose --project-directory . --env-file .env -f "deploy/$environment/compose.yml" "$@"

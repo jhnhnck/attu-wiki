@@ -258,7 +258,7 @@ RUN --mount=type=bind,from=novawebhook,source=/app/verified/revision,target=/tmp
 
 # mediawiki assets and config
 COPY --chown=www-data:www-data ./config/assets/ $APP_HOME/mediawiki/resources/assets
-COPY --chown=www-data:www-data ./config/LocalSettings.php ./config/R2.php ./config/AttuDevMediaBackend.php $APP_HOME/mediawiki/
+COPY --chown=www-data:www-data ./config/LocalSettings.php ./config/LocalSettings.rehearsal.php ./config/R2.php ./config/AttuDevMediaBackend.php $APP_HOME/mediawiki/
 
 COPY --chown=www-data:www-data ./config/robots.txt $APP_HOME/mediawiki
 
@@ -270,11 +270,9 @@ WORKDIR $APP_HOME/mediawiki
 
 # add and validate caddy config
 COPY ./config/Caddyfile /etc/frankenphp/Caddyfile
-COPY ./config/Caddyfile.trees /tmp/Caddyfile.trees
-RUN if [ "${BUILD_TYPE:-}" = "dev" ]; then \
-        cp /tmp/Caddyfile.trees /etc/frankenphp/Caddyfile.trees; \
-    fi; \
-    rm -f /tmp/Caddyfile.trees; \
+COPY ./config/Caddyfile.trees /etc/frankenphp/Caddyfile.trees
+RUN set -e; \
+    BUILD_TYPE=dev frankenphp validate --config /etc/frankenphp/Caddyfile; \
     frankenphp validate --config /etc/frankenphp/Caddyfile; \
     ln -svf $APP_HOME/mediawiki/sitemap/sitemap-attuproject.org-NS_0-0.xml $APP_HOME/mediawiki/sitemap.xml;
 

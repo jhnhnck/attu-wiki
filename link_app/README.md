@@ -8,7 +8,7 @@ link = "example.org"
 
 `GET /link` and `HEAD /link` return 302 with `Location: https://example.org`. absolute HTTP(S) destinations retain their scheme. other paths and methods return 404; API documentation routes are disabled. incoming query parameters are not forwarded.
 
-the mapping loads at startup from `links.toml` next to `main.py`, or the absolute path in `ATTU_LINKS_CONFIG`. restart the app after editing it. all 12 supplied destinations are seeded.
+the mapping loads at startup from `links.toml` next to `main.py`, or the absolute path in `ATTU_LINKS_CONFIG`. local source builds mount the mapping and need a restart after changes. Standalone registry deployments bake it into the image and need a new release. all 12 supplied destinations are seeded.
 
 ## configuration rules
 
@@ -75,7 +75,7 @@ the public checks must retain the same 302 Location and 404 results. use `curl -
 
 ## config updates and recovery
 
-edit `link_app/links.toml` and restart only this service to load the new mapping:
+For local source deployments, edit `link_app/links.toml` and restart only this service to load the new mapping:
 
 ```sh
 docker compose -f docker-compose.prod.yml restart link_app

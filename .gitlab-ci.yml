@@ -24,9 +24,11 @@ images:
     script:
         - test ! -e .env
         - docker info
+        - sh build/check-compose.sh
         - sh build/publish-images.sh
     artifacts:
         name: "attu-wiki-$CI_COMMIT_SHORT_SHA-$CI_JOB_ID"
         paths:
-            - docker-compose.release.yml
+            - deploy/dev/compose.yml
+            - deploy/prod/compose.yml
             - source-revisions.txt

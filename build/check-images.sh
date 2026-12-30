@@ -16,9 +16,12 @@ docker run --rm --network none --entrypoint sh "$web" -ec '
     test -x /usr/bin/convert
     test -s /app/mediawiki/resources/assets/attu-olive.svg
     php -l /app/mediawiki/LocalSettings.php
+    php -l /app/mediawiki/LocalSettings.rehearsal.php
+    BUILD_TYPE=dev ATTU_R2_ENABLED=1 frankenphp validate --config /etc/frankenphp/Caddyfile
     ATTU_R2_ENABLED=1 frankenphp validate --config /etc/frankenphp/Caddyfile
 '
-docker run --rm --network none -w /app/link_app --entrypoint python "$links" -c 'from main import create_app'
+docker run --rm --network none -w /app/link_app --entrypoint python "$links" -c 'from main import create_app; create_app()'
+docker run --rm --network none --user www-data --entrypoint php "$scheduler" -l /app/mediawiki/LocalSettings.rehearsal.php
 
 docker run --rm --network none --entrypoint cat "$web" /app/source-revisions.txt > source-revisions.txt
 docker run --rm --network none --entrypoint cat "$scheduler" /app/source-revisions.txt > scheduler-revisions.txt

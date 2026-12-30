@@ -17,53 +17,87 @@ The wiki release number tracks the MediaWiki branch (46 for REL1_46) with its ow
 
 Only protected version-tag push and web pipelines publish. Branches and merge requests run the build and checks. Older releases can update their minor line without moving a newer major alias backward. GitLab retains source-revisions.txt for inspection.
 
-## Prepare the hosts
+## Standalone server setup
 
-Use Compose v2 with `!reset` support and the matching host configuration. Save the previous image versions and configuration for rollback. The wrapper selects the environment suffix. The default repository is `registry.auroch-vector.ts.net/jhn/attu-project-wiki`. Set `IMAGE_REPOSITORY` in the host's `.env` if GitLab reports a different CI_REGISTRY_IMAGE. Set `WIKI_VERSION=46.0` to follow just that minor line or `WIKI_VERSION=46.0.0` to select one release. Leave it unset for the rolling 46 series. Authenticate with a read_registry deploy token if needed.
+Download **one** file from the successful images job artifacts. Choose [dev](deploy/dev/compose.yml) or [production](deploy/prod/compose.yml) and save it as `compose.yml` beside the host's private `.env`. Use the first standalone release (46.0.2 or newer if released in sequence). The older 46.0.1 images lack the embedded rehearsal settings and link mapping. The server only needs Docker with Compose v2 and access to the registry over Tailscale. No checkout, wrapper or build tools are required.
+
+Remove old `COMPOSE_FILE` and `COMPOSE_PROJECT_NAME` overrides from the environment and shell. Use the [environment variable list](README.md#environment-variables). Keep production credentials off dev. Use separate database and wiki secrets. The image repository defaults to `registry.auroch-vector.ts.net/jhn/attu-project-wiki`. Override `IMAGE_REPOSITORY` if GitLab reports a different CI_REGISTRY_IMAGE. Leave `WIKI_VERSION` unset for 46, use `46.0` for that minor line or a full release number for rollback. Compose selects the environment suffix.
+
+Keep the host's `files/listed_ip_30_all.txt` (StopForumSpam list), `files/dotfiles/` (public verification files) and `sitemap/` alongside the Compose file. The production scheduler needs write access to the list as UID 1000. The links service loads the mapping baked into the image. Publish a new release to update it.
+
+From the deployment directory, log in with a read_registry deploy token if authentication is required. Pull after the publishing job has finished.
 
 ```sh
-docker login registry.auroch-vector.ts.net
-wiki_release() { sh build/release-compose.sh dev "$@"; }
-wiki_release config --images
-wiki_release pull mediawiki job-update scheduler link_app
-for image in $(wiki_release config --images | grep -E '/(web|scheduler|links):' | sort -u); do
+docker compose config -q
+docker compose config --images
+docker compose pull
+for image in $(docker compose config --images | grep -E '/(web|scheduler|links):' | sort -u); do
     docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.version"}} {{index .Config.Labels "org.opencontainers.image.revision"}}' "$image"
 done
 ```
 
-Confirm all three versions and revisions agree. Repeat the pull after a successful pipeline if they differ. Always pull before updating. Compose uses the local copies during startup so the migration and web service use the images just reviewed. The wrapper preserves the dev rehearsal overrides. MariaDB and Redis keep their separate images and volumes.
+Confirm all three application versions and revisions agree. For an application-only update, use `docker compose pull mediawiki job-update scheduler link_app` to leave MariaDB and Redis unchanged.
 
-## Seed R2 before starting dev
+## Prepare dev while R2 is copying
 
-On the production host, use the production read/write key and keep `ATTU_R2_ENABLED=0`. Leave the existing wiki on its local volume. Pull only the new scheduler for the transfer. Confirm the volume exists and contains the expected media before mounting it.
+Use the read-only R2 credentials, `ATTU_R2_ENABLED=1` and `ATTU_R2_PUBLIC_DOMAIN=bucket.attuproject.org`. Place the matching uncompressed, wiki-only SQL dump in `attu-wiki-backup.sql`. MariaDB needs read access to this file. Keep it private and outside the web root.
+
+**Existing dev database** — Before replacing containers, take a backup and identify the current volume.
+
+```sh
+docker inspect attu-dev-database-1 --format '{{range .Mounts}}{{if eq .Destination "/var/lib/mysql"}}{{.Type}} {{.Name}}{{end}}{{end}}'
+```
+
+To reuse an anonymous volume, set `ATTU_DEV_DB_VOLUME` in dev's `.env` to the exact volume name printed above. Keep the original database password. An initialized volume skips SQL import. Stop if the existing database uses a bind mount. Plan its migration separately.
+
+**Fresh dev only** — Check for existing resources first. Create missing dev resources on the dev Docker host. Use an empty database volume for a fresh import.
+
+```sh
+mkdir -p files/dotfiles sitemap
+docker network create attu_dev
+docker volume create attu-dev-images
+docker volume create attu-dev-database
+test -s attu-wiki-backup.sql && test -s files/listed_ip_30_all.txt &&
+    docker compose up -d --wait --wait-timeout 1800 database redis
+```
+
+Check the database logs for successful import. Leave the wiki, update job and scheduler stopped until R2 verification passes.
+
+## Seed R2 from production
+
+Keep the original production services on local storage with `ATTU_R2_ENABLED=0`. With production read/write credentials, pull only the dev scheduler for the standalone transfer. Confirm the production source volume is populated.
 
 ```sh
 docker volume inspect attu-prod-images
-SCHEDULER_IMAGE=$(sh build/release-compose.sh dev config --images | grep '/scheduler:' | sort -u)
+SCHEDULER_IMAGE=registry.auroch-vector.ts.net/jhn/attu-project-wiki/scheduler:46-dev
 docker pull "$SCHEDULER_IMAGE"
 ```
 
-In that shell follow [the transfer procedure](README.md#production-cutover) through verification only. Review the plan, pause media changes and workers, take a matching SQL and media backup, then migrate and verify. Check public originals and branding through bucket.attuproject.org and confirm private paths return 403. Keep media changes paused through rehearsal if possible. If resumed, reconcile replacements and deletions during the final freeze. Migration only adds missing objects.
+Follow [the transfer procedure](README.md#production-cutover) through verification only. Pause media changes and workers, back up SQL and media together, migrate and verify. Confirm public originals and logos load and private paths return 403. Reconcile replacements and deletions during the final freeze if writes resume.
 
-## Rehearse on dev
+## Start the dev wiki
 
-Use an isolated dev database restored from the matching backup, the dev read-only R2 key and `ATTU_R2_ENABLED=1`. Check the external network attu_dev, writable attu-dev-images volume, sitemap directory, files/listed_ip_30_all.txt and files/dotfiles. The dev database imports attu-wiki-backup.sql only on first initialization. Preserve the existing database volume and avoid Compose down. For a fresh dev stack run `wiki_release up -d --wait database redis` after preparing the SQL file.
-
-Confirm database and redis are healthy. Stop traffic and background writes before changing schema. Run each command only if the preceding one succeeds.
+After verification, run the following for a fresh dev instance. Compose waits for healthy database and Redis services, then runs the schema update and module imports before starting the wiki and scheduler.
 
 ```sh
-wiki_release ps
-wiki_release stop mediawiki scheduler
-wiki_release up --no-build --no-deps --force-recreate --exit-code-from job-update job-update
-wiki_release up -d --no-build --no-deps --force-recreate --wait mediawiki scheduler link_app
-wiki_release ps -a
-wiki_release logs --tail 80 job-update mediawiki scheduler
+docker compose up -d
+docker compose ps -a
+docker compose logs --tail 80 job-update mediawiki scheduler
 ```
 
-Check the update and module imports, Main Page, Special:Version, login, file history, a new thumbnail, old image URLs and logos. Verify originals come from R2, new dev thumbnails stay local and uploads are disabled. Check /api.php with a read-only query like doom-bot's wiki client. Keep mail and notifications disabled. Stop on any failure.
+Require job-update to exit 0. Check Main Page, Special:Version, login, file history, thumbnails, old image URLs, logos and a read-only /api.php query. Originals should come from R2, dev thumbnails stay local, and uploads, email and Discord should be disabled.
 
-## Promote after dev passes
+## Promote and update existing installations
 
-Wait for the matching production tag pipeline to pass and confirm the production checkout has the reviewed configuration. Define `wiki_release() { sh build/release-compose.sh prod "$@"; }` and repeat the image listing and pull. Close traffic, drain writes, stop workers and take fresh database, media and Redis snapshots. With R2 still off, repeat plan, migrate and verify. Resolve all differences before switching. Set `ATTU_R2_ENABLED=1` with the production key and repeat the update and startup commands above. Check production health, cache refresh, upload, replacement, deletion, restoration and a local backup restore before reopening.
+After dev passes, publish the matching production tag. Use the production Compose file with the existing attu_prod network, attu-prod-database, attu-prod-images and attu-prod-redis-data volumes. Preserve the production host mounts for backups, journals and certificates. Save the previous versions and configuration. Pull and verify the images as above.
 
-If the upgrade fails, keep traffic closed. Restore the previous checkout, exact image tags, environment, matching database, Redis and media snapshots before restarting. After new writes, reconcile them first. An image downgrade alone cannot undo schema or storage changes.
+Before any schema upgrade close traffic, drain writes, stop workers and take database, media and Redis snapshots. For production cutover repeat the R2 plan, migration and verification while R2 is still off. Resolve differences before enabling R2 with the production key. With database and Redis already healthy, run each command only after the previous one succeeds.
+
+```sh
+docker compose stop mediawiki scheduler
+docker compose up --no-deps --force-recreate --exit-code-from job-update job-update
+docker compose up -d --no-deps --force-recreate --wait mediawiki scheduler link_app
+docker compose ps -a
+```
+
+Verify cache refresh, upload, replacement, deletion, restoration and local backup restore before reopening. For rollback keep traffic closed and restore the previous Compose file, image versions, environment and matching database, Redis and media snapshots. Reconcile any new writes first.

@@ -1,0 +1,157 @@
+---
+# GitLab registry deployment. Copy this file beside the server .env.
+name: attu-prod
+networks:
+    attu:
+        external: true
+        attachable: true
+        name: attu_prod
+services:
+    link_app:
+        image: ${IMAGE_REPOSITORY:-registry.auroch-vector.ts.net/jhn/attu-project-wiki}/links:${WIKI_VERSION:-46}-prod
+        healthcheck:
+            interval: 30s
+            retries: 3
+            start_period: 5s
+            test: [ "CMD", "python", "-c", "import http.client; c = http.client.HTTPConnection('localhost', 8000, timeout=2); c.request('HEAD', '/'); assert c.getresponse().status == 404" ]
+            timeout: 3s
+        logging:
+            driver: journald
+        networks:
+            - attu
+        ports:
+            - 127.0.1.4:8080:8000
+        restart: always
+    database:
+        environment:
+            - MARIADB_DATABASE=attu_wiki
+            - MARIADB_PASSWORD=${ATTU_DB_PASSWORD:?set ATTU_DB_PASSWORD in .env}
+            - MARIADB_RANDOM_ROOT_PASSWORD=true
+            - MARIADB_USER=attu
+        healthcheck:
+            interval: 10s
+            retries: 10
+            start_period: 5s
+            test: [ "CMD", "healthcheck.sh", "--connect", "--innodb_initialized" ]
+            timeout: 3s
+        image: mariadb:12
+        logging:
+            driver: journald
+        mem_limit: 2048m
+        networks:
+            - attu
+        restart: always
+        volumes:
+            - attu-prod-database:/var/lib/mysql
+    job-update:
+        image: ${IMAGE_REPOSITORY:-registry.auroch-vector.ts.net/jhn/attu-project-wiki}/scheduler:${WIKI_VERSION:-46}-prod
+        depends_on:
+            database:
+                condition: service_healthy
+            redis:
+                condition: service_healthy
+        env_file:
+            - .env
+        environment:
+            - BUILD_TYPE=prod
+            - RUNNER_TYPE=update
+        logging:
+            driver: journald
+        networks:
+            - attu
+        restart: 'no'
+        volumes:
+            - type: bind
+              source: ./files/listed_ip_30_all.txt
+              target: /app/mediawiki/resources/listed_ip_30_all.txt
+              bind:
+                  create_host_path: false
+            - attu-prod-images:/app/mediawiki/images
+            - ./sitemap:/app/mediawiki/sitemap
+    mediawiki:
+        image: ${IMAGE_REPOSITORY:-registry.auroch-vector.ts.net/jhn/attu-project-wiki}/web:${WIKI_VERSION:-46}-prod
+        depends_on:
+            job-update:
+                condition: service_completed_successfully
+        env_file:
+            - .env
+        environment:
+            - BUILD_TYPE=prod
+        healthcheck:
+            interval: 30s
+            retries: 3
+            start_period: 15s
+            test: [ "CMD", "curl", "-fsS", "http://localhost:8080/wiki/Main_Page" ]
+            timeout: 5s
+        logging:
+            driver: journald
+        mem_limit: 2048m
+        networks:
+            - attu
+        ports:
+            - 127.0.1.3:8080:8080
+        restart: always
+        volumes:
+            - ./files/dotfiles:/app/site-files:ro
+        volumes_from:
+            - job-update
+    redis:
+        command: [ "redis-server", "--save", "60", "1", "--loglevel", "warning" ]
+        healthcheck:
+            interval: 5s
+            retries: 5
+            start_period: 5s
+            test: [ "CMD", "redis-cli", "ping" ]
+            timeout: 3s
+        image: redis:8
+        logging:
+            driver: journald
+        mem_limit: 3072m
+        memswap_limit: 4096m
+        networks:
+            - attu
+        restart: always
+        volumes:
+            - attu-prod-redis-data:/data
+    scheduler:
+        image: ${IMAGE_REPOSITORY:-registry.auroch-vector.ts.net/jhn/attu-project-wiki}/scheduler:${WIKI_VERSION:-46}-prod
+        depends_on:
+            job-update:
+                condition: service_completed_successfully
+        env_file:
+            - .env
+        environment:
+            - BUILD_TYPE=prod
+            - RUNNER_TYPE=scheduler
+        healthcheck:
+            interval: 30s
+            retries: 3
+            start_period: 10s
+            test: [ "CMD-SHELL", "grep -q '^supercronic$$' /proc/1/comm" ]
+            timeout: 5s
+        logging:
+            driver: journald
+        mem_limit: 1024m
+        networks:
+            - attu
+        restart: always
+        volumes_from:
+            - job-update
+        volumes:
+            - attu-prod-images:/app/mediawiki/images
+            - /etc/machine-id:/etc/machine-id:ro
+            - /run/log/journal:/run/log/journal:ro
+            - /run/systemd/journal/socket:/run/systemd/journal/socket:ro
+            - /srv/backups/attu-wiki:/app/backups
+            - /var/log/journal:/var/log/journal:ro
+            - /srv/services/caddy/certificates:/doom/certificates
+volumes:
+    attu-prod-database:
+        name: attu-prod-database
+        external: true
+    attu-prod-images:
+        name: attu-prod-images
+        external: true
+    attu-prod-redis-data:
+        name: attu-prod-redis-data
+        external: true

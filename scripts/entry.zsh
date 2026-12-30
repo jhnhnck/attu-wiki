@@ -19,8 +19,10 @@ case "${1:-}" in
     cd "$APP_HOME/mediawiki"
     sudo --preserve-env -u www-data -- \
         php maintenance/run.php update --quick
-    zsh "$USER_HOME/chores/load_modules.zsh"
+    # The module loader writes its checksum as doom, a member of www-data.
     sudo chown --changes www-data:www-data "$APP_HOME/mediawiki/images"
+    sudo chmod g+w "$APP_HOME/mediawiki/images"
+    zsh "$USER_HOME/chores/load_modules.zsh"
     sudo chown --changes www-data:www-data "$APP_HOME/mediawiki/sitemap"
     exit 0
     ;;

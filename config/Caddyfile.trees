@@ -1,6 +1,9 @@
-# dev-only: family tree editor reverse proxy
-# included from Caddyfile via `import /etc/frankenphp/Caddyfile.trees*`
-# mounted by dev Compose for shared registry images
-handle_path /trees/* {
+# Only the dev stack may proxy the family tree editor.
+@dev_trees {
+	path /trees/*
+	expression `"{$BUILD_TYPE:stable}" == "dev"`
+}
+handle @dev_trees {
+	uri strip_prefix /trees
 	reverse_proxy attu-tree:8000
 }
